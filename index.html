@@ -5,34 +5,48 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Matjar-MRT | المنصة الموريتانية للتسوق الإلكتروني</title>
 <meta name="description" content="Matjar-MRT: متجر إلكتروني موريتاني للأزياء والعطور ومستحضرات التجميل. اطلب بسرعة والدفع عند الاستلام.">
-<meta name="theme-color" content="#2b4260">
+<link rel="canonical" href="https://matjarmrt.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Matjar-MRT | المنصة الموريتانية للتسوق الإلكتروني">
+<meta property="og:description" content="أزياء وعطور ومستحضرات تجميل وإكسسوارات، والدفع عند الاستلام.">
+<meta property="og:url" content="https://matjarmrt.vercel.app/">
+<meta name="theme-color" content="#0f1013">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/alan-sans-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<a class="skip" href="#app" data-act="skip">تخطَّ إلى المحتوى</a>
 <div id="offline" class="offline" hidden></div>
 <header class="hdr" id="hdr">
   <div class="wrap hdr-in">
-    <a class="brand" href="#/" aria-label="Matjar-MRT"><img src="assets/logo.svg" width="40" height="40" alt=""><span>Matjar-MRT</span></a>
-    <nav class="nav" id="nav"></nav>
+    <button class="ib" data-act="menu" id="menuBtn" aria-controls="side" aria-expanded="false" aria-label="القائمة">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16"/></svg>
+    </button>
+    <a class="brand" href="#/" aria-label="Matjar-MRT"><img src="assets/logo.svg" width="38" height="38" alt=""><span>Matjar-MRT</span></a>
     <div class="search" id="searchBox">
-      <input id="q" type="search" autocomplete="off" aria-label="بحث">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="بحث">
       <div class="sugg" id="sugg" hidden></div>
     </div>
     <div class="actions">
-      <button class="ib" data-act="lang" id="langBtn" aria-label="Langue">FR</button>
-      <a class="ib" href="#/favorites" id="favBtn" aria-label="المفضلة"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1.1 8.4 3 5 6.4 5c2 0 3.5 1.2 4.1 2.4h3C14.100 6.200 15.600 5 17.600 5 21 5 22.900 8.400 21.500 11.800 19.500 16.400 12 21 12 21z" transform="translate(0 -.5)"/></svg><b class="bd" id="favCount" hidden>0</b></a>
-      <button class="ib" data-act="cart" id="cartBtn" aria-label="السلة"><svg viewBox="0 0 24 24"><path d="M3 4h2.500l2.200 11h10.600l2-8H7"/><circle cx="9.500" cy="19.500" r="1.400"/><circle cx="17" cy="19.500" r="1.400"/></svg><b class="bd" id="cartCount" hidden>0</b></button>
+      <button class="ib txt" data-act="lang" id="langBtn" aria-label="Langue">FR</button>
+      <a class="ib dsk" href="#/account" id="accBtn" aria-label="حسابي"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.500 8 6"/></svg></a>
+      <a class="ib dsk" href="#/favorites" id="favBtn" aria-label="المفضلة"><svg viewBox="0 0 24 24"><path d="M12 20.500s-7.500-4.600-9.200-9.200C1.700 8 3.600 4.800 7 4.800c2 0 3.800 1.200 5 3 1.200-1.800 3-3 5-3 3.400 0 5.300 3.200 4.200 6.500-1.700 4.600-9.200 9.200-9.200 9.200z"/></svg><b class="bd" data-count="fav" hidden>0</b></a>
+      <button class="ib" data-act="cart" id="cartBtn" aria-label="السلة"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 13H5zM9 10V7a3 3 0 0 1 6 0v3"/></svg><b class="bd" data-count="cart" hidden>0</b></button>
     </div>
   </div>
+  <nav class="nav wrap" id="nav" aria-label="التنقل الرئيسي"></nav>
 </header>
 <main id="app" tabindex="-1"></main>
 <footer id="footer"></footer>
+<nav class="tabbar" id="tabbar" aria-label="التنقل السفلي"></nav>
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+<aside class="side" id="side" role="dialog" aria-modal="true" aria-label="القائمة" inert></aside>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="السلة" inert></aside>
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true"></div>
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
