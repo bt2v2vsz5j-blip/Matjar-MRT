@@ -57,7 +57,7 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.admin_users
-    WHERE user_id = auth.uid()
+    WHERE user_id = auth.uid() AND is_active = true
   );
 $$;
 
@@ -70,7 +70,7 @@ SET search_path = public
 AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.admin_users
-    WHERE user_id = auth.uid() AND role = 'owner'
+    WHERE user_id = auth.uid() AND role = 'owner' AND is_active = true
   );
 $$;
 
@@ -139,6 +139,7 @@ GRANT EXECUTE ON FUNCTION public.claim_first_admin(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_owner() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.has_any_admin() TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.claim_first_admin(text) FROM PUBLIC, anon, authenticated;
 
 -- 6. Enable RLS on all tables
 ALTER TABLE public.admin_users ENABLE ROW LEVEL SECURITY;
