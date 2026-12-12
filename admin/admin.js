@@ -43,9 +43,16 @@ async function loginView(msg) {
       ${canBootstrap ? '<label>مفتاح تهيئة المالك<input class="fld" name="k" type="password" autocomplete="off" placeholder="أدخل setup_token الذي حفظته في Supabase"></label><div class="note">هذا المفتاح مطلوب مرة واحدة لمنح أول حساب صلاحية المالك. لا تشاركه مع أحد ولا تضعه في GitHub.</div>' : ''}
       <div id="le">${message ? `<div class="err">${esc(message)}</div>` : ''}</div>
       <button class="btn gold" name="in">${mode === 'login' ? (canBootstrap ? 'تسجيل الدخول وتفعيل المالك' : 'تسجيل الدخول') : 'إنشاء الحساب'}</button>
+      ${mode === 'login' ? '<button class="btn line" type="button" id="forgot">نسيت كلمة المرور؟</button>' : ''}
       ${canBootstrap ? `<button class="btn line" type="button" id="switch">${mode === 'login' ? 'إنشاء حساب جديد بدلاً من تسجيل الدخول' : 'لدي حساب بالفعل — تسجيل الدخول'}</button>` : ''}
     </form></div></div>`;
     if (canBootstrap) $('#switch').onclick = () => { mode = mode === 'login' ? 'signup' : 'login'; render(); };
+    if (mode === 'login') $('#forgot').onclick = async () => {
+      const email = $('#lf').elements.e.value.trim();
+      if (!email) { $('#le').innerHTML = '<div class="err">أدخل بريدك الإلكتروني أولاً.</div>'; return; }
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/admin/' });
+      $('#le').innerHTML = error ? `<div class="err">${esc(error.message)}</div>` : '<div class="note">أرسلنا رابطاً جديداً. افتحه لتعيين كلمة مرور جديدة، وسيعود بك إلى صفحة الإدارة.</div>';
+    };
     $('#lf').onsubmit = async (e) => {
       e.preventDefault();
       const form = e.target, le = $('#le'), btn = form.in;
@@ -266,5 +273,26 @@ async function settings() {
     A.cur = store.currency_ar || 'أوقية'; toast('تم حفظ الإعدادات'); };
 }
 
+function passwordRecoveryView() {
+  $('#root').innerHTML = `<div class="login"><div class="box"><h1>تعيين كلمة مرور جديدة</h1>
+    <form class="form" id="rf">
+      <label>كلمة المرور الجديدة<input class="fld" name="p" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label>تأكيد كلمة المرور<input class="fld" name="c" type="password" minlength="8" required autocomplete="new-password"></label>
+      <div id="re"></div><button class="btn gold">حفظ كلمة المرور</button>
+    </form></div></div>`;
+  $('#rf').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, p = f.p.value, c = f.c.value, out = $('#re'), btn = f.querySelector('button');
+    if (p !== c) { out.innerHTML = '<div class="err">كلمتا المرور غير متطابقتين.</div>'; return; }
+    btn.disabled = true;
+    const { error } = await sb.auth.updateUser({ password: p });
+    if (error) { out.innerHTML = `<div class="err">${esc(error.message)}</div>`; btn.disabled = false; return; }
+    await sb.auth.signOut();
+    loginView('تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.');
+  };
+}
+sb.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') passwordRecoveryView();
+});
 boot();
 })();
