@@ -137,7 +137,7 @@ $$;
 REVOKE ALL ON FUNCTION public.claim_first_admin(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.claim_first_admin(text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.is_owner() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_owner() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_any_admin() TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.claim_first_admin(text) FROM PUBLIC, anon, authenticated;
 
