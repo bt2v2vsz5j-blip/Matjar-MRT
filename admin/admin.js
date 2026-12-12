@@ -175,8 +175,14 @@ async function orderModal(o) {
     if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
     const b = e.target.closest('[data-st]'); if (!b || b.disabled) return;
     if (b.dataset.st === 'cancelled' && !confirm('إلغاء الطلب وإرجاع الكميات للمخزون؟')) return;
-    const { data, error } = await sb.from('orders').update({ status: b.dataset.st }).eq('id', o.id).select(); if (error) return toast(errMsg(error), true);
-    if (!data.length) return toast('لم يتم التحديث', true); toast('تم تحديث الحالة'); closeModal(); orders();
+    b.disabled = true;
+    const { data, error } = await sb.rpc('admin_update_order_status', {
+      p_order_id: o.id, p_new_status: b.dataset.st,
+      p_note: b.dataset.st === 'cancelled' ? 'إلغاء من لوحة الإدارة' : null
+    });
+    if (error) { b.disabled = false; return toast(errMsg(error), true); }
+    if (!data?.updated) { b.disabled = false; return toast('لم تتغير حالة الطلب', true); }
+    toast('تم تحديث الحالة والمخزون حسب قواعد الطلب'); closeModal(); orders();
   };
 }
 
