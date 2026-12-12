@@ -122,7 +122,7 @@ let CK = null;
 function openCheckout(lines) {
   const ls = cartLines(lines); if (!ls.length) return;
   const saved = store.get('cust', {});
-  CK = { lines, discount: 0, code: '', zone: null };
+  CK = { lines, discount: 0, code: '', zone: null, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')) };
   $('#scrim').hidden = false; document.body.classList.add('lock'); $('#drawer').classList.remove('open');
   const m = $('#modal'); m.hidden = false;
   const cod = S.settings.payment_cod?.enabled !== false;
@@ -161,23 +161,35 @@ async function applyCode() {
 }
 async function submitOrder(e) {
   e.preventDefault();
-  const f = e.target, err = $('#ckErr'), btn = $('#ckBtn'); err.innerHTML = '';
-  const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, ''), addr = f.addr.value.trim();
+  if (!CK || !CK.lines?.length) return;
+  const f = e.target, err = $('#ckErr'), btn = $('#ckBtn');
+  err.innerHTML = '';
+  const name = f.name.value.trim(), phone = f.phone.value.replace(/\\D/g, ''), addr = f.addr.value.trim();
   const bad = !name ? t('needName') : phone.length < 8 ? t('needPhone') : !f.zone.value ? t('needZone') : !addr ? t('needAddr') : '';
-  if (bad) { err.innerHTML = `<div class="err">${bad}</div>`; return; }
+  if (bad) { err.innerHTML = `<div class="err">${esc(bad)}</div>`; return; }
   if (!navigator.onLine) { err.innerHTML = `<div class="err">${t('offline')}</div>`; return; }
   btn.disabled = true; btn.textContent = t('sending');
-  const { data, error } = await sb.rpc('create_order', {
-    p_name: name, p_phone: phone, p_address: addr, p_zone_id: f.zone.value, p_payment_method: 'cod', p_note: f.note.value.trim() || null, p_discount_code: CK.code || null,
-    p_items: CK.lines.map(l => ({ product_id: l.pid, quantity: l.qty, size: l.size || null, color: l.color || null }))
-  });
-  btn.disabled = false; btn.textContent = t('confirm');
-  if (error) { err.innerHTML = `<div class="err">${esc(error.message.includes('Failed to fetch') ? t('offline') : error.message)}</div>`; return; }
-  store.set('cust', { name, phone, addr });
-  if (CK.lines === S.cart) { S.cart = []; saveCart(); }
-  store.set('last', { ...data, name, phone, at: Date.now() });
-  await load().catch(() => {});   // refresh stock
-  closeAll(); location.hash = '#/order/' + data.order_number;
+  try {
+    const { data, error } = await sb.rpc('create_order', {
+      p_name: name, p_phone: phone, p_address: addr, p_zone_id: f.zone.value,
+      p_payment_method: 'cod', p_note: f.note.value.trim() || null,
+      p_discount_code: CK.code || null,
+      p_items: CK.lines.map(l => ({ product_id: l.pid, quantity: l.qty, size: l.size || null, color: l.color || null })),
+      p_idempotency_key: CK.idempotencyKey
+    });
+    if (error) throw error;
+    if (!data?.order_number) throw new Error('لم نتلقَّ تأكيداً صالحاً للطلب. لا تعاود المحاولة من صفحة جديدة؛ اضغط التأكيد مرة أخرى.');
+    store.set('cust', { name, phone, addr });
+    if (CK.lines === S.cart) { S.cart = []; saveCart(); }
+    store.set('last', { ...data, name, phone, at: Date.now() });
+    await load().catch(() => {});
+    closeAll(); location.hash = '#/order/' + data.order_number;
+  } catch (er) {
+    const message = /Failed to fetch|NetworkError|fetch/i.test(er.message || '') ? t('offline') : (er.message || t('loadFail'));
+    err.innerHTML = `<div class="err">${esc(message)}</div>`;
+  } finally {
+    if ($('#ckBtn')) { btn.disabled = false; btn.textContent = t('confirm'); }
+  }
 }
 
 
