@@ -206,8 +206,8 @@ BEGIN
     GROUP BY product_id
     ORDER BY product_id
   LOOP
-    v_pid := (v_item.value->>'product_id')::uuid;
-    v_qty := (v_item.value->>'quantity')::integer;
+    v_pid := (v_item->>'product_id')::uuid;
+    v_qty := (v_item->>'quantity')::integer;
 
     IF v_qty IS NULL OR v_qty <= 0 OR v_qty > 99 THEN
       RAISE EXCEPTION 'إجمالي كمية المنتج غير صالح (الحد الأقصى 99)';
@@ -316,8 +316,8 @@ BEGIN
     GROUP BY product_id
     ORDER BY product_id
   LOOP
-    v_pid := (v_item.value->>'product_id')::uuid;
-    v_qty := (v_item.value->>'quantity')::integer;
+    v_pid := (v_item->>'product_id')::uuid;
+    v_qty := (v_item->>'quantity')::integer;
     UPDATE public.products
     SET stock = stock - v_qty,
         sold_count = COALESCE(sold_count, 0) + v_qty
