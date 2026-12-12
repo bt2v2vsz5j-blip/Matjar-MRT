@@ -28,25 +28,58 @@ async function boot() {
   shell(); go('dash'); subscribe();
 }
 async function loginView(msg) {
-  const { data: has } = await sb.rpc('has_any_admin');
-  $('#root').innerHTML = `<div class="login"><div class="box"><img src="../assets/logo.svg" alt=""><h1>لوحة إدارة Matjar-MRT</h1>
-  <form class="form" id="lf"><label>البريد الإلكتروني<input class="fld" name="e" type="email" required autocomplete="username"></label>
-  <label>كلمة المرور<input class="fld" name="p" type="password" required minlength="8" autocomplete="${has ? 'current-password' : 'new-password'}"></label>
-  <div id="le">${msg ? `<div class="err">${esc(msg)}</div>` : ''}</div>
-  <button class="btn gold" name="in">${has ? 'تسجيل الدخول' : 'إنشاء حساب المالك'}</button>
-  ${has ? '' : '<div class="note">لا يوجد مدير بعد. أول حساب يُنشأ هنا يصبح مالك المتجر، ولا يمكن إنشاء مالك آخر بعده.</div>'}</form></div></div>`;
-  $('#lf').onsubmit = async (e) => {
-    e.preventDefault(); const f = e.target, le = $('#le'); le.innerHTML = ''; f.in.disabled = true;
-    try {
-      if (has) { const { error } = await sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.p.value }); if (error) throw error; }
-      else {
-        const { data, error } = await sb.auth.signUp({ email: f.e.value.trim(), password: f.p.value }); if (error) throw error;
-        if (!data.session) { le.innerHTML = '<div class="note">تم إنشاء الحساب. افتح رسالة التأكيد في بريدك ثم ارجع وسجّل الدخول هنا لإكمال الإعداد.</div>'; f.in.disabled = false; return; }
-        const { error: e2 } = await sb.rpc('claim_first_admin', { p_name: 'المالك' }); if (e2) throw e2;
+  const { data: has, error: hasError } = await sb.rpc('has_any_admin');
+  if (hasError) {
+    $('#root').innerHTML = `<div class="login"><div class="box"><h1>تعذر التحقق من إعداد الإدارة</h1><div class="err">${esc(hasError.message)}</div><button class="btn" onclick="location.reload()">إعادة المحاولة</button></div></div>`;
+    return;
+  }
+  let mode = 'login';
+  const render = (message = '') => {
+    const canBootstrap = !has;
+    $('#root').innerHTML = `<div class="login"><div class="box"><img src="../assets/logo.svg" alt=""><h1>لوحة إدارة Matjar-MRT</h1>
+    <form class="form" id="lf">
+      <label>البريد الإلكتروني<input class="fld" name="e" type="email" required autocomplete="username"></label>
+      <label>كلمة المرور<input class="fld" name="p" type="password" required minlength="8" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
+      ${canBootstrap ? '<label>مفتاح تهيئة المالك<input class="fld" name="k" type="password" autocomplete="off" placeholder="أدخل setup_token الذي حفظته في Supabase"></label><div class="note">هذا المفتاح مطلوب مرة واحدة لمنح أول حساب صلاحية المالك. لا تشاركه مع أحد ولا تضعه في GitHub.</div>' : ''}
+      <div id="le">${message ? `<div class="err">${esc(message)}</div>` : ''}</div>
+      <button class="btn gold" name="in">${mode === 'login' ? (canBootstrap ? 'تسجيل الدخول وتفعيل المالك' : 'تسجيل الدخول') : 'إنشاء الحساب'}</button>
+      ${canBootstrap ? `<button class="btn line" type="button" id="switch">${mode === 'login' ? 'إنشاء حساب جديد بدلاً من تسجيل الدخول' : 'لدي حساب بالفعل — تسجيل الدخول'}</button>` : ''}
+    </form></div></div>`;
+    if (canBootstrap) $('#switch').onclick = () => { mode = mode === 'login' ? 'signup' : 'login'; render(); };
+    $('#lf').onsubmit = async (e) => {
+      e.preventDefault();
+      const form = e.target, le = $('#le'), btn = form.in;
+      const email = form.e.value.trim(), password = form.p.value, setupKey = form.k?.value.trim() || '';
+      le.innerHTML = ''; btn.disabled = true;
+      try {
+        if (mode === 'signup') {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (!data.session) {
+            render('تم إنشاء حساب الدخول. أكّد بريدك الإلكتروني أولاً، ثم ارجع واختر «تسجيل الدخول» لإكمال تفعيل المالك.');
+            return;
+          }
+        } else {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        }
+        const { data: adminExists, error: checkError } = await sb.rpc('has_any_admin');
+        if (checkError) throw checkError;
+        if (!adminExists) {
+          if (!setupKey) throw new Error('أدخل مفتاح تهيئة المالك الذي حفظته في Supabase SQL Editor.');
+          const { data: claimed, error: claimError } = await sb.rpc('claim_first_admin', { p_name: 'المالك', p_setup_key: setupKey });
+          if (claimError) throw claimError;
+          if (!claimed) throw new Error('لم يتم تفعيل صلاحية المالك. تحقق من مفتاح التهيئة.');
+        }
+        await boot();
+      } catch (er) {
+        const message = /Invalid login/i.test(er.message) ? 'البريد أو كلمة المرور غير صحيحة. إذا كان الحساب موجوداً، استخدم تسجيل الدخول ولا تنشئ حساباً جديداً.' : er.message;
+        le.innerHTML = `<div class="err">${esc(message)}</div>`;
+        btn.disabled = false;
       }
-      boot();
-    } catch (er) { le.innerHTML = `<div class="err">${esc(/Invalid login/i.test(er.message) ? 'البريد أو كلمة المرور غير صحيحة' : er.message)}</div>`; f.in.disabled = false; }
+    };
   };
+  render(msg || '');
 }
 async function noAccess() {
   const { data: has } = await sb.rpc('has_any_admin');
