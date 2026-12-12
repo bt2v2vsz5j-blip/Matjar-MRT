@@ -176,9 +176,34 @@ async function submitOrder(e) {
   if (CK.lines === S.cart) { S.cart = []; saveCart(); }
   const orderItems = CK.lines.map(l => { const p = pById(l.pid); return { name: p ? nm(p) : l.pid, qty: l.qty, size: l.size || '', color: l.color || '', unit_price: p ? unit(p) : 0 }; });
     const orderSubtotal = linesSub(CK.lines), orderZone = S.zones.find(z => z.id === f.zone.value);
-    store.set('last', { ...data, name, phone, address: '', zone: orderZone ? nm(orderZone) : '', items: orderItems, subtotal: orderSubtotal, delivery: feeFor(orderZone, orderSubtotal) || 0, discount: CK.discount || 0, at: Date.now() });
+    const orderTotal = Number(data.total ?? (orderSubtotal - (CK.discount || 0) + (feeFor(orderZone, orderSubtotal) || 0)));
+    const orderZoneName = orderZone ? nm(orderZone) : '';
+    const note = f.note.value.trim();
+    store.set('last', { ...data, name, phone, address: '', zone: orderZoneName, items: orderItems, subtotal: orderSubtotal, delivery: feeFor(orderZone, orderSubtotal) || 0, discount: CK.discount || 0, at: Date.now() });
   await load().catch(() => {});   // refresh stock
-  closeAll(); location.hash = '#/order/' + data.order_number;
+
+  // After the order is safely created, open WhatsApp directly with its details.
+  const wa = String(storeInfo().whatsapp || '').replace(/\\D/g, '');
+  if (wa) {
+    const itemLines = orderItems.map(i => `- ${i.name}${i.size ? ' / ' + i.size : ''}${i.color ? ' / ' + i.color : ''} × ${i.qty} = ${money(Number(i.unit_price || 0) * Number(i.qty || 0))}`);
+    const message = [
+      S.lang === 'fr' ? 'Nouvelle commande — Matjar-MRT' : 'طلب جديد — Matjar-MRT',
+      `${S.lang === 'fr' ? 'Commande' : 'رقم الطلب'}: ${data.order_number}`,
+      `${S.lang === 'fr' ? 'Nom' : 'الاسم'}: ${name}`,
+      `${S.lang === 'fr' ? 'Téléphone' : 'الهاتف'}: ${phone}`,
+      `${S.lang === 'fr' ? 'Zone' : 'منطقة التوصيل'}: ${orderZoneName}`,
+      S.lang === 'fr' ? 'Articles:' : 'المنتجات:',
+      ...itemLines,
+      note ? `${S.lang === 'fr' ? 'Note' : 'ملاحظة'}: ${note}` : '',
+      `${S.lang === 'fr' ? 'Total' : 'الإجمالي'}: ${money(orderTotal)}`,
+      S.lang === 'fr' ? 'Paiement à la livraison.' : 'طريقة الدفع: عند الاستلام.'
+    ].filter(Boolean).join('\\n');
+    closeAll();
+    window.location.href = `https://wa.me/${wa}?text=${encodeURIComponent(message)}`;
+    return;
+  }
+  closeAll();
+  location.hash = '#/order/' + data.order_number;
 }
 
 
