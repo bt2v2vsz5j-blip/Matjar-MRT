@@ -1,7 +1,16 @@
 (() => {
 'use strict';
 const { SUPABASE_URL, SUPABASE_KEY } = window.MRT_CONFIG;
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const recoveryMarker = (() => {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(location.search);
+  return hash.get('type') === 'recovery' || query.get('type') === 'recovery';
+})();
+let recoveryMode = recoveryMarker;
+let recoveryViewShown = false;
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (A.cur || 'أوقية');
@@ -17,7 +26,12 @@ function beep() { try { const c = new (window.AudioContext || window.webkitAudio
 
 /* ---------- auth ---------- */
 async function boot() {
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session }, error: sessionError } = await sb.auth.getSession();
+  if (recoveryMode) {
+    if (session) passwordRecoveryView();
+    else recoveryLinkErrorView(sessionError?.message);
+    return;
+  }
   if (!session) return loginView();
   A.user = session.user;
   const { data: ok } = await sb.rpc('is_admin');
@@ -89,10 +103,8 @@ async function loginView(msg) {
   render(msg || '');
 }
 async function noAccess() {
-  const { data: has } = await sb.rpc('has_any_admin');
-  if (!has) { const { data } = await sb.rpc('claim_first_admin', { p_name: 'المالك' }); if (data) return boot(); }
-  $('#root').innerHTML = `<div class="login"><div class="box"><h1>لا تملك صلاحية الإدارة</h1><p style="text-align:center;margin-bottom:14px">هذا الحساب ليس مدير متجر.</p><button class="btn" id="so" style="width:100%">تسجيل الخروج</button></div></div>`;
-  $('#so').onclick = async () => { await sb.auth.signOut(); boot(); };
+  $('#root').innerHTML = `<div class="login"><div class="box"><h1>لا تملك صلاحية الإدارة</h1><p style="text-align:center;margin-bottom:14px">هذا الحساب ليس مدير متجر. إذا كنت بصدد تفعيل أول مالك، سجّل الخروج ثم ادخل مع مفتاح التهيئة الصحيح.</p><button class="btn" id="so" style="width:100%">تسجيل الخروج</button></div></div>`;
+  $('#so').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 
 /* ---------- shell ---------- */
@@ -273,8 +285,23 @@ async function settings() {
     A.cur = store.currency_ar || 'أوقية'; toast('تم حفظ الإعدادات'); };
 }
 
+function recoveryLinkErrorView(detail = '') {
+  recoveryViewShown = true;
+  $('#root').innerHTML = `<div class="login"><div class="box"><h1>تعذّر فتح رابط الاستعادة</h1>
+    <p style="text-align:center;margin:12px 0">وصلت إلى صفحة الإدارة، لكن جلسة تغيير كلمة المرور لم تصل من Supabase. قد يكون الرابط منتهي الصلاحية أو استُخدم من قبل.</p>
+    ${detail ? `<div class="err">${esc(detail)}</div>` : ''}
+    <button class="btn gold" id="retryRecovery">إعادة المحاولة</button>
+    <button class="btn line" id="backLogin" style="margin-top:8px">العودة إلى تسجيل الدخول</button>
+  </div></div>`;
+  $('#retryRecovery').onclick = () => location.reload();
+  $('#backLogin').onclick = () => { recoveryMode = false; history.replaceState(null, '', location.pathname); loginView(); };
+}
 function passwordRecoveryView() {
+  if (recoveryViewShown && $('#rf')) return;
+  recoveryMode = true;
+  recoveryViewShown = true;
   $('#root').innerHTML = `<div class="login"><div class="box"><h1>تعيين كلمة مرور جديدة</h1>
+    <p style="text-align:center;margin:10px 0">أدخل كلمة مرور جديدة لا تقل عن 8 أحرف.</p>
     <form class="form" id="rf">
       <label>كلمة المرور الجديدة<input class="fld" name="p" type="password" minlength="8" required autocomplete="new-password"></label>
       <label>تأكيد كلمة المرور<input class="fld" name="c" type="password" minlength="8" required autocomplete="new-password"></label>
@@ -283,16 +310,29 @@ function passwordRecoveryView() {
   $('#rf').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target, p = f.p.value, c = f.c.value, out = $('#re'), btn = f.querySelector('button');
+    if (p.length < 8) { out.innerHTML = '<div class="err">كلمة المرور يجب ألا تقل عن 8 أحرف.</div>'; return; }
     if (p !== c) { out.innerHTML = '<div class="err">كلمتا المرور غير متطابقتين.</div>'; return; }
-    btn.disabled = true;
-    const { error } = await sb.auth.updateUser({ password: p });
-    if (error) { out.innerHTML = `<div class="err">${esc(error.message)}</div>`; btn.disabled = false; return; }
-    await sb.auth.signOut();
-    loginView('تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.');
+    btn.disabled = true; out.innerHTML = '';
+    try {
+      const { data: { session }, error: sessionError } = await sb.auth.getSession();
+      if (sessionError || !session) throw sessionError || new Error('انتهت جلسة الاستعادة. اطلب رابطاً جديداً.');
+      const { error } = await sb.auth.updateUser({ password: p });
+      if (error) throw error;
+      recoveryMode = false;
+      await sb.auth.signOut();
+      history.replaceState(null, '', location.pathname);
+      loginView('تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن بكلمة المرور الجديدة.');
+    } catch (er) {
+      out.innerHTML = `<div class="err">${esc(er.message || 'تعذر تحديث كلمة المرور.')}</div>`;
+      btn.disabled = false;
+    }
   };
 }
 sb.auth.onAuthStateChange((event) => {
-  if (event === 'PASSWORD_RECOVERY') passwordRecoveryView();
+  if (event === 'PASSWORD_RECOVERY') {
+    recoveryMode = true;
+    passwordRecoveryView();
+  }
 });
 boot();
 })();
