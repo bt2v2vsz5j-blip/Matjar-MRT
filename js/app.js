@@ -265,7 +265,7 @@ async function submitOrder(e) {
   await load().catch(() => {});   // refresh stock
 
   // After the order is safely created, open WhatsApp directly with its details.
-  const wa = String(storeInfo().whatsapp || '').replace(/\\D/g, '');
+  const wa = String(storeInfo().whatsapp || '').replace(/\D/g, '');
   if (wa) {
     const itemLines = orderItems.map(i => `- ${i.name}${i.size ? ' / ' + i.size : ''}${i.color ? ' / ' + i.color : ''} × ${i.qty} = ${money(Number(i.unit_price || 0) * Number(i.qty || 0))}`);
     const message = [
@@ -279,7 +279,7 @@ async function submitOrder(e) {
       note ? `${S.lang === 'fr' ? 'Note' : 'ملاحظة'}: ${note}` : '',
       `${S.lang === 'fr' ? 'Total' : 'الإجمالي'}: ${money(orderTotal)}`,
       S.lang === 'fr' ? 'Paiement à la livraison.' : 'طريقة الدفع: عند الاستلام.'
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     closeAll();
     window.location.href = `https://wa.me/${wa}?text=${encodeURIComponent(message)}`;
     return;
