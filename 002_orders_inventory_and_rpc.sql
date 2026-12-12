@@ -43,7 +43,11 @@ BEGIN
   END IF;
   RETURN v_digits;
 END;
-$$;
+$;
+
+ALTER FUNCTION public.norm_phone(text) SET search_path = public;
+ALTER FUNCTION public.normalize_mr_phone(text) SET search_path = public;
+ALTER FUNCTION public.set_updated_at() SET search_path = public;
 
 -- 3. Server-side discount validation
 CREATE OR REPLACE FUNCTION public.check_discount(
@@ -544,7 +548,9 @@ REVOKE ALL ON FUNCTION public.create_order(text, text, text, uuid, text, text, t
 REVOKE ALL ON FUNCTION public.create_order(text, text, text, uuid, jsonb, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.track_order(text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_update_order_status(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_update_order_status(uuid, text, text) FROM anon;
 REVOKE ALL ON FUNCTION public.admin_manage_staff(text, text, text, text, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.admin_manage_staff(text, text, text, text, uuid) FROM anon;
 
 GRANT EXECUTE ON FUNCTION public.check_discount(text, numeric) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_order(text, text, text, uuid, text, text, text, jsonb, text) TO anon, authenticated;
