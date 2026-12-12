@@ -122,7 +122,7 @@ let CK = null;
 function openCheckout(lines) {
   const ls = cartLines(lines); if (!ls.length) return;
   const saved = store.get('cust', {});
-  CK = { lines, discount: 0, code: '', zone: null };
+  CK = { lines, discount: 0, code: '', zone: null, idempotencyKey: (crypto.randomUUID ? crypto.randomUUID() : 'mrt-' + Date.now() + '-' + Math.random().toString(36).slice(2)) };
   $('#scrim').hidden = false; document.body.classList.add('lock'); $('#drawer').classList.remove('open');
   const m = $('#modal'); m.hidden = false;
   const cod = S.settings.payment_cod?.enabled !== false;
@@ -132,7 +132,6 @@ function openCheckout(lines) {
     <label>${t('name')}<input class="fld" name="name" autocomplete="name" required maxlength="80" value="${esc(saved.name || '')}"></label>
     <label>${t('phone')}<input class="fld" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" value="${esc(saved.phone || '')}"></label>
     <label>${t('zone')}<select class="fld" name="zone" required><option value="">${t('zonePick')}</option>${S.zones.map(z => `<option value="${z.id}">${esc(nm(z))}</option>`).join('')}</select></label>
-    <label>${t('addr')}<textarea class="fld" name="addr" required maxlength="300">${esc(saved.addr || '')}</textarea></label>
     <label>${t('note')}<input class="fld" name="note" maxlength="500"></label>
     <label>${t('code')}<span style="display:flex;gap:8px"><input class="fld" name="code" style="flex:1" autocapitalize="characters"><button type="button" class="btn btn-dark btn-sm" data-act="applycode">${t('apply')}</button></span></label>
     <div class="pay"><b>${t('pay')}</b>
@@ -162,22 +161,22 @@ async function applyCode() {
 async function submitOrder(e) {
   e.preventDefault();
   const f = e.target, err = $('#ckErr'), btn = $('#ckBtn'); err.innerHTML = '';
-  const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, ''), addr = f.addr.value.trim();
-  const bad = !name ? t('needName') : phone.length < 8 ? t('needPhone') : !f.zone.value ? t('needZone') : !addr ? t('needAddr') : '';
+  const name = f.name.value.trim(), phone = f.phone.value.replace(/\D/g, '');
+  const bad = !name ? t('needName') : phone.length < 8 ? t('needPhone') : !f.zone.value ? t('needZone') : '';
   if (bad) { err.innerHTML = `<div class="err">${bad}</div>`; return; }
   if (!navigator.onLine) { err.innerHTML = `<div class="err">${t('offline')}</div>`; return; }
   btn.disabled = true; btn.textContent = t('sending');
   const { data, error } = await sb.rpc('create_order', {
-    p_name: name, p_phone: phone, p_address: addr, p_zone_id: f.zone.value, p_payment_method: 'cod', p_note: f.note.value.trim() || null, p_discount_code: CK.code || null,
-    p_items: CK.lines.map(l => ({ product_id: l.pid, quantity: l.qty, size: l.size || null, color: l.color || null }))
+    p_name: name, p_phone: phone, p_address: 'غير محدد', p_zone_id: f.zone.value, p_payment_method: 'cod', p_note: f.note.value.trim() || null, p_discount_code: CK.code || null,
+    p_items: CK.lines.map(l => ({ product_id: l.pid, quantity: l.qty, size: l.size || null, color: l.color || null })), p_idempotency_key: CK.idempotencyKey
   });
   btn.disabled = false; btn.textContent = t('confirm');
   if (error) { err.innerHTML = `<div class="err">${esc(error.message.includes('Failed to fetch') ? t('offline') : error.message)}</div>`; return; }
-  store.set('cust', { name, phone, addr });
+  store.set('cust', { name, phone });
   if (CK.lines === S.cart) { S.cart = []; saveCart(); }
   const orderItems = CK.lines.map(l => { const p = pById(l.pid); return { name: p ? nm(p) : l.pid, qty: l.qty, size: l.size || '', color: l.color || '', unit_price: p ? unit(p) : 0 }; });
     const orderSubtotal = linesSub(CK.lines), orderZone = S.zones.find(z => z.id === f.zone.value);
-    store.set('last', { ...data, name, phone, address: addr, zone: orderZone ? nm(orderZone) : '', items: orderItems, subtotal: orderSubtotal, delivery: feeFor(orderZone, orderSubtotal) || 0, discount: CK.discount || 0, at: Date.now() });
+    store.set('last', { ...data, name, phone, address: '', zone: orderZone ? nm(orderZone) : '', items: orderItems, subtotal: orderSubtotal, delivery: feeFor(orderZone, orderSubtotal) || 0, discount: CK.discount || 0, at: Date.now() });
   await load().catch(() => {});   // refresh stock
   closeAll(); location.hash = '#/order/' + data.order_number;
 }
@@ -270,7 +269,6 @@ views.order = (num) => {
     `${S.lang === 'fr' ? 'Commande' : 'رقم الطلب'}: ${num}`,
     `${S.lang === 'fr' ? 'Nom' : 'الاسم'}: ${mine.name || ''}`,
     `${S.lang === 'fr' ? 'Téléphone' : 'الهاتف'}: ${mine.phone || ''}`,
-    `${S.lang === 'fr' ? 'Adresse' : 'العنوان'}: ${mine.address || ''}`,
     `${S.lang === 'fr' ? 'Zone' : 'منطقة التوصيل'}: ${mine.zone || ''}`,
     lines ? (S.lang === 'fr' ? 'Articles:' : 'المنتجات:') + '\n' + lines : '',
     `${S.lang === 'fr' ? 'Total' : 'الإجمالي'}: ${money(mine.total)}`,
