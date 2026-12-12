@@ -169,7 +169,8 @@ async function orderModal(o) {
   <div class="panel" style="margin-top:10px"><table>${(items || []).map(i => `<tr><td>${esc(i.product_name)} ${[i.size, i.color].filter(Boolean).map(esc).join(' ')}</td><td>× ${i.quantity}</td><td>${money(i.unit_price * i.quantity)}</td></tr>`).join('')}
   <tr><td>المجموع</td><td></td><td>${money(o.subtotal)}</td></tr>${Number(o.discount_amount) ? `<tr><td>خصم ${esc(o.discount_code || '')}</td><td></td><td>− ${money(o.discount_amount)}</td></tr>` : ''}<tr><td>التوصيل</td><td></td><td>${money(o.delivery_fee)}</td></tr><tr><td><b>الإجمالي</b></td><td></td><td><b>${money(o.total)}</b></td></tr></table></div>
   <p>الدفع: ${o.payment_method === 'cod' ? 'عند الاستلام' : 'إلكتروني'} — ${o.payment_status === 'paid' ? 'مدفوع' : 'غير مدفوع'}</p>
-  <div class="tabs" style="margin-top:12px">${Object.keys(ST).map(k => `<button class="${o.status === k ? 'on' : ''}" data-st="${k}" ${o.status === 'cancelled' && k !== 'cancelled' ? 'disabled' : ''}>${ST[k]}</button>`).join('')}</div>
+  <p style="margin-top:12px"><b>الحالة الحالية:</b> <span class="pill s-${o.status}">${ST[o.status] || o.status}</span></p>
+  <div class="tabs" style="margin-top:12px">${({ new: ['processing', 'cancelled'], processing: ['shipped', 'cancelled'], shipped: ['completed', 'cancelled'], completed: [], cancelled: [] }[o.status] || []).map(k => `<button data-st="${k}" class="${k === 'cancelled' ? 'btn red sm' : 'btn gold sm'}">${k === 'cancelled' ? 'إلغاء الطلب' : 'نقل إلى: ' + ST[k]}</button>`).join('') || '<span class="note">لا توجد إجراءات أخرى لهذا الطلب.</span>'}</div>
   <button class="btn line sm" onclick="window.print()">طباعة</button>`);
   $('#modal').onclick = async (e) => {
     if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
