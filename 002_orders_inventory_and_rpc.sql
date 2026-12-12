@@ -15,11 +15,14 @@ DO $$
 DECLARE
   v_names text;
 BEGIN
+  -- This named legacy trigger is superseded by admin_update_order_status.
+  DROP TRIGGER IF EXISTS orders_lifecycle_trg ON public.orders;
+
   SELECT string_agg(t.tgname, ', ' ORDER BY t.tgname) INTO v_names
   FROM pg_trigger t
   WHERE t.tgrelid = 'public.orders'::regclass
     AND NOT t.tgisinternal
-    AND (t.tgname ILIKE '%stock%' OR t.tgname ILIKE '%cancel%');
+    AND (t.tgname ILIKE '%stock%' OR t.tgname ILIKE '%cancel%' OR t.tgname ILIKE '%lifecycle%');
   IF v_names IS NOT NULL THEN
     RAISE EXCEPTION 'Potential legacy stock/cancel trigger(s) found on public.orders: %. Review before applying this migration; no triggers were dropped.', v_names;
   END IF;
@@ -538,6 +541,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.check_discount(text, numeric) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.create_order(text, text, text, uuid, text, text, text, jsonb, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.create_order(text, text, text, uuid, jsonb, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.track_order(text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_update_order_status(uuid, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.admin_manage_staff(text, text, text, text, uuid) FROM PUBLIC;
