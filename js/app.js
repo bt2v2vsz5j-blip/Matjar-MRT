@@ -175,7 +175,9 @@ async function submitOrder(e) {
   if (error) { err.innerHTML = `<div class="err">${esc(error.message.includes('Failed to fetch') ? t('offline') : error.message)}</div>`; return; }
   store.set('cust', { name, phone, addr });
   if (CK.lines === S.cart) { S.cart = []; saveCart(); }
-  store.set('last', { ...data, name, phone, at: Date.now() });
+  const orderItems = CK.lines.map(l => { const p = pById(l.pid); return { name: p ? nm(p) : l.pid, qty: l.qty, size: l.size || '', color: l.color || '', unit_price: p ? unit(p) : 0 }; });
+    const orderSubtotal = linesSub(CK.lines), orderZone = S.zones.find(z => z.id === f.zone.value);
+    store.set('last', { ...data, name, phone, address: addr, zone: orderZone ? nm(orderZone) : '', items: orderItems, subtotal: orderSubtotal, delivery: feeFor(orderZone, orderSubtotal) || 0, discount: CK.discount || 0, at: Date.now() });
   await load().catch(() => {});   // refresh stock
   closeAll(); location.hash = '#/order/' + data.order_number;
 }
@@ -262,10 +264,22 @@ views.track = () => `<div class="wrap" style="max-width:520px;padding-block:40px
 views.order = (num) => {
   const last = store.get('last', null), info = storeInfo(), wa = (info.whatsapp || '').replace(/\D/g, '');
   const mine = last && last.order_number === num ? last : null;
-  const msg = mine ? encodeURIComponent(`${S.lang === 'fr' ? 'Bonjour, ma commande' : 'مرحباً، أريد تأكيد طلبي'} ${num} — ${money(mine.total)}`) : '';
+  const lines = mine?.items?.length ? mine.items.map(i => `- ${i.name}${i.size ? ' / ' + i.size : ''}${i.color ? ' / ' + i.color : ''} × ${i.qty} = ${money(Number(i.unit_price || 0) * Number(i.qty || 0))}`).join('\n') : '';
+  const message = mine ? [
+    S.lang === 'fr' ? 'Nouvelle commande — Matjar-MRT' : 'طلب جديد — Matjar-MRT',
+    `${S.lang === 'fr' ? 'Commande' : 'رقم الطلب'}: ${num}`,
+    `${S.lang === 'fr' ? 'Nom' : 'الاسم'}: ${mine.name || ''}`,
+    `${S.lang === 'fr' ? 'Téléphone' : 'الهاتف'}: ${mine.phone || ''}`,
+    `${S.lang === 'fr' ? 'Adresse' : 'العنوان'}: ${mine.address || ''}`,
+    `${S.lang === 'fr' ? 'Zone' : 'منطقة التوصيل'}: ${mine.zone || ''}`,
+    lines ? (S.lang === 'fr' ? 'Articles:' : 'المنتجات:') + '\n' + lines : '',
+    `${S.lang === 'fr' ? 'Total' : 'الإجمالي'}: ${money(mine.total)}`,
+    S.lang === 'fr' ? 'Paiement à la livraison.' : 'طريقة الدفع: عند الاستلام.'
+  ].filter(Boolean).join('\n') : '';
+  const waUrl = mine && wa ? `https://wa.me/${wa}?text=${encodeURIComponent(message)}` : '';
   return `<div class="wrap"><div class="ok-box"><div class="okc"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div><h2>${t('thanks')}</h2><p>${t('onum')}</p><div class="onum">${esc(num)}</div>
   ${mine ? `<p><b>${t('total')}: ${money(mine.total)}</b> · ${t('cod')}</p>` : ''}<p style="max-width:420px;margin:10px auto;color:var(--muted)">${t('keep')}</p>
-  <div class="cta" style="justify-content:center;margin-top:16px"><a class="btn btn-dark" href="#/shop">${t('back')}</a><a class="btn btn-line" href="#/track">${t('track')}</a></div></div></div>`;
+  <div class="cta" style="justify-content:center;margin-top:16px">${waUrl ? `<a class="btn btn-gold" href="${esc(waUrl)}" target="_blank" rel="noopener">${S.lang === 'fr' ? 'Envoyer la commande sur WhatsApp' : 'إرسال الطلب إلى واتساب'}</a>` : ''}<a class="btn btn-dark" href="#/shop">${t('back')}</a><a class="btn btn-line" href="#/track">${t('track')}</a></div></div></div>`;
 };
 views.policies = () => { const p = S.settings.policies || {};
   const d = { delivery: 'يتم التوصيل إلى المنطقة التي تختارها عند الطلب، وتظهر رسوم التوصيل بوضوح قبل تأكيد الطلب. نتصل بك على رقم الهاتف المسجل لتأكيد الطلب.', payment: 'الدفع حالياً عند الاستلام فقط. لا نطلب أي بيانات بطاقة أو دفعاً مسبقاً.', returns: 'للاستفسار عن الاستبدال والإرجاع تواصل معنا عبر وسائل الاتصال الموضحة في أسفل الصفحة.', privacy: 'نستخدم اسمك ورقم هاتفك وعنوانك فقط لمعالجة طلبك وتوصيله، ولا نشاركها مع أي جهة أخرى.' };
