@@ -185,8 +185,9 @@ BEGIN
     RAISE EXCEPTION 'الدفع عند الاستلام معطّل حالياً';
   END IF;
 
-  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
-    RAISE EXCEPTION 'السلة فارغة';
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
+     OR jsonb_array_length(p_items) = 0 OR jsonb_array_length(p_items) > 50 THEN
+    RAISE EXCEPTION 'السلة فارغة أو تحتوي على عدد غير صالح من المنتجات';
   END IF;
 
   -- 3. Delivery zone check
@@ -294,7 +295,21 @@ BEGIN
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) AS value LOOP
     v_pid := (v_item->>'product_id')::uuid;
     v_qty := (v_item->>'quantity')::integer;
+    IF v_qty IS NULL OR v_qty <= 0 OR v_qty > 99 THEN
+      RAISE EXCEPTION 'كمية المنتج غير صالحة (الحد الأقصى 99)';
+    END IF;
+
     SELECT * INTO v_prod FROM public.products WHERE id = v_pid;
+    IF jsonb_array_length(COALESCE(v_prod.options->'sizes', '[]'::jsonb)) > 0
+       AND (NULLIF(trim(COALESCE(v_item->>'size', '')), '') IS NULL
+            OR NOT (v_prod.options->'sizes') ? NULLIF(trim(v_item->>'size'), '')) THEN
+      RAISE EXCEPTION 'يرجى اختيار مقاس صالح للمنتج: %', v_prod.name_ar;
+    END IF;
+    IF jsonb_array_length(COALESCE(v_prod.options->'colors', '[]'::jsonb)) > 0
+       AND (NULLIF(trim(COALESCE(v_item->>'color', '')), '') IS NULL
+            OR NOT (v_prod.options->'colors') ? NULLIF(trim(v_item->>'color'), '')) THEN
+      RAISE EXCEPTION 'يرجى اختيار لون صالح للمنتج: %', v_prod.name_ar;
+    END IF;
     v_unit_price := COALESCE(v_prod.sale_price, v_prod.price);
 
     INSERT INTO public.order_items (
