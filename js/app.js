@@ -84,7 +84,7 @@ const matches = (p, term) => norm([p.name_ar, p.name_fr, p.description_ar, p.des
 function card(p, i = 0) {
   const im = imgs(p)[0], out = p.stock <= 0, pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
   return `<article class="card" style="--i:${Math.min(i, 7)}">
-    <a class="pic" href="#/product/${p.id}" aria-label="${esc(nm(p))}">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="lazy" decoding="async" width="400" height="400">` : placeholder(p)}
+    <a class="pic" href="#/product/${p.id}" tabindex="-1" aria-hidden="true">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="lazy" decoding="async" width="400" height="400">` : placeholder(p)}
       <span class="tags">${out ? `<span class="tag out">${t('out')}</span>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}${!out && isNew(p) ? `<span class="tag new">${t('isNew')}</span>` : ''}</span></a>
     <button class="heart ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button>
     <div class="body"><h3><a href="#/product/${p.id}">${esc(nm(p))}</a></h3>
@@ -377,7 +377,7 @@ views.shop = (q) => {
     <select class="fld" id="fSort" aria-label="${t('sort')}"><option value="new">${t('sNew')}</option><option value="best">${t('sBest')}</option><option value="low">${t('sLow')}</option><option value="high">${t('sHigh')}</option></select>
     <span class="range"><b>${t('price')}</b><input class="fld" id="fMin" type="number" min="0" inputmode="numeric" placeholder="${t('min')}" aria-label="${t('price')} ${t('min')}"><input class="fld" id="fMax" type="number" min="0" inputmode="numeric" placeholder="${t('max')}" aria-label="${t('price')} ${t('max')}"></span>
   </div>
-  <div class="grid" id="shopGrid"></div></div>`;
+  <h2 class="sr">${t('allProducts')}</h2><div class="grid" id="shopGrid"></div></div>`;
 };
 function fillShop(q) {
   const cat = S.cats.find(c => c.slug === q.get('cat')), s = $('#fSort').value, min = +$('#fMin').value || 0, max = +$('#fMax').value || Infinity, term = $('#fQ').value.trim();
@@ -403,7 +403,7 @@ views.product = (id) => {
     <button class="btn btn-line sq heart-btn ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button></div></div></div></div>
   ${section(t('related'), rel, null, 'rail')}`;
 };
-views.favorites = () => { const l = S.products.filter(p => S.favs.has(p.id)); return `<div class="wrap page"><div class="sec-h"><h1>${t('favs')}</h1></div>${l.length ? `<div class="grid">${l.map(card).join('')}</div>` : empty('heart', t('favEmpty'), '#/shop', t('browse'))}</div>`; };
+views.favorites = () => { const l = S.products.filter(p => S.favs.has(p.id)); return `<div class="wrap page"><div class="sec-h"><h1>${t('favs')}</h1></div><h2 class="sr">${t('allProducts')}</h2>${l.length ? `<div class="grid">${l.map(card).join('')}</div>` : empty('heart', t('favEmpty'), '#/shop', t('browse'))}</div>`; };
 views.track = () => `<div class="wrap page narrow"><div class="sec-h"><div><h1>${t('trackT')}</h1><p>${t('trackP')}</p></div></div>
   <form class="form panel" id="trForm"><input class="fld" name="n" placeholder="MRT-1001" aria-label="${t('onum')}" required autocapitalize="characters" dir="ltr"><input class="fld" name="p" type="tel" placeholder="${t('phone')}" aria-label="${t('phone')}" required><button class="btn btn-gold">${t('trackBtn')}</button></form><div id="trRes"></div></div>`;
 views.account = () => {
@@ -453,7 +453,7 @@ let routeSeq = 0, revealIO = null;
 function renderChrome() {
   const h = here();
   document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
-  $('#langBtn').textContent = S.lang === 'ar' ? 'FR' : 'ع'; $('#q').placeholder = t('search'); $('#q').setAttribute('aria-label', t('search'));
+  $('#langBtn').textContent = S.lang === 'ar' ? 'FR' : 'ع'; $('#langBtn').setAttribute('aria-label', S.lang === 'ar' ? 'FR — Français' : 'ع — العربية'); $('#q').placeholder = t('search'); $('#q').setAttribute('aria-label', t('search'));
   [['#menuBtn', 'menu'], ['#accBtn', 'account'], ['#favBtn', 'favs'], ['#cartBtn', 'cart'], ['#drawer', 'cart'], ['#side', 'menu']].forEach(([s, k]) => $(s).setAttribute('aria-label', t(k)));
   $('.skip').textContent = t('skip');
   $('#nav').innerHTML = [...navLinks(), ['#/track', '', t('track')], ['#/contact', '', t('contactUs')]].map(([u, , label]) => `<a href="${esc(u)}"${on(u)}>${esc(label)}</a>`).join('');
