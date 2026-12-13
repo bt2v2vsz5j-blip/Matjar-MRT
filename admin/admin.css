@@ -38,6 +38,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#faf8f4}
 .modal{position:fixed;inset:0;background:rgba(10,11,13,.6);display:grid;place-items:center;padding:12px;z-index:50;overflow:auto}.modal[hidden]{display:none}
 .sheet{background:#fff;border-radius:18px;width:min(640px,100%);max-height:94vh;overflow:auto;padding:20px}
 .sheet h3{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+@media(max-width:800px){.fld{font-size:16px}}
 .imgs{display:flex;gap:8px;flex-wrap:wrap}.imgs div{position:relative;width:78px;height:78px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.imgs img{width:100%;height:100%;object-fit:cover}
 .imgs button{position:absolute;top:2px;inset-inline-end:2px;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:22px;height:22px;font-size:12px}
 .chk{display:flex;gap:16px;flex-wrap:wrap}.chk label{display:flex;gap:6px;align-items:center;font-weight:600}

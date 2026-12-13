@@ -162,14 +162,14 @@ function openDrawer() {
   const lines = cartLines(S.cart), d = $('#drawer');
   const fees = [...new Set(S.zones.map(z => feeFor(z, linesSub(S.cart))))];
   const feeText = fees.length === 1 ? (fees[0] === 0 ? t('free') : money(fees[0])) : t('feeZone');
-  const wasOpen = d.classList.contains('open');
+  const wasOpen = d.classList.contains('open'), listTop = wasOpen ? d.querySelector('.dl')?.scrollTop || 0 : 0;
   d.innerHTML = `<div class="dh"><span>${t('cart')}</span><button class="ib" data-act="close" aria-label="${t('close')}">${ico('x')}</button></div>
   <div class="dl">${lines.length ? lines.map(l => `<div class="li"><a class="pic" href="#/product/${l.p.id}" data-act="close">${imgs(l.p)[0] ? `<img src="${esc(imgs(l.p)[0])}" alt="" loading="lazy">` : placeholder(l.p)}</a>
     <div><h4>${esc(nm(l.p))}</h4><small>${[l.size, l.color].filter(Boolean).map(esc).join(' · ')}</small><div class="price"><b>${money(unit(l.p))}</b></div>
     <div class="qty"><button data-act="dec" data-k="${esc(lineKey(l))}" aria-label="-">−</button><span>${l.qty}</span><button data-act="inc" data-k="${esc(lineKey(l))}" aria-label="+">+</button></div></div>
     <button class="rm" data-act="del" data-k="${esc(lineKey(l))}">${t('remove')}</button></div>`).join('') : `<div class="empty">${ico('bag')}<p>${t('cartEmpty')}</p><a class="btn btn-gold btn-sm" href="#/shop" data-act="close">${t('continue')}</a></div>`}</div>
   ${lines.length ? `<div class="df"><div class="sum"><span>${t('delivery')}</span><span>${feeText}</span></div><div class="sum t"><span>${t('subtotal')}</span><span>${money(linesSub(S.cart))}</span></div><button class="btn btn-gold" data-act="checkout">${t('checkout')}</button></div>` : ''}`;
-  if (!wasOpen) { $('#side').classList.remove('open'); $('#side').inert = true; showPanel(d); }
+  if (!wasOpen) { $('#side').classList.remove('open'); $('#side').inert = true; showPanel(d); } else d.querySelector('.dl').scrollTop = listTop;
 }
 function closeAll() { hidePanels(); $('#scrim').hidden = true; $('#modal').hidden = true; document.body.classList.remove('lock'); }
 
@@ -183,18 +183,19 @@ function dragToClose(el, isStartSide) {
     if (!active) { if (Math.abs(x) < 12 || Math.abs(x) < Math.abs(y) * 1.4) return; active = true; el.classList.add('drag'); }
     dx = Math.max(0, x * dir()); el.style.transform = `translateX(${dx * dir()}px)`;
   }, { passive: true });
-  el.addEventListener('touchend', () => { if (!active) return; el.classList.remove('drag'); el.style.transform = ''; if (dx > 80) closeAll(); });
+  const end = (e) => { if (!active) return; active = false; el.classList.remove('drag'); el.style.transform = ''; if (e.type === 'touchend' && dx > 80) closeAll(); };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
 }
 
 function openZoom(src, alt) {
   const z = $('#zoom');
-  z.innerHTML = `<button class="ib" data-act="zoomclose" aria-label="${t('close')}">${ico('x')}</button><div class="zs"><img src="${esc(src)}" alt="${esc(alt)}"></div>`;
+  z.innerHTML = `<button class="ib" data-act="zoomclose" aria-label="${t('close')}">${ico('x')}</button><div class="zs" dir="ltr"><img src="${esc(src)}" alt="${esc(alt)}"></div>`;
   z.hidden = false; document.body.classList.add('lock');
   const img = z.querySelector('img'), box = z.querySelector('.zs');
   img.onclick = (e) => {
     const big = box.classList.toggle('big'); if (!big) return;
     const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-    requestAnimationFrame(() => { box.scrollLeft = (box.scrollWidth - box.clientWidth) * (fx - .5) * (document.documentElement.dir === 'rtl' ? -1 : 1) || 0; box.scrollTop = (box.scrollHeight - box.clientHeight) * fy; });
+    requestAnimationFrame(() => { box.scrollLeft = (box.scrollWidth - box.clientWidth) * fx; box.scrollTop = (box.scrollHeight - box.clientHeight) * fy; });
   };
   z.querySelector('button').focus();
 }
@@ -320,7 +321,7 @@ function initHero() {
   };
   const loop = (now) => {
     const dt = Math.min(48, now - (prev || now)); prev = now;
-    if (!down) { angle += vel + (auto && !hover ? dt * .008 : 0); vel *= .93; if (Math.abs(vel) < .01) vel = 0; }
+    if (!down) { angle += vel + (auto && !hover && !document.body.classList.contains('lock') ? dt * .008 : 0); vel *= .93; if (Math.abs(vel) < .01) vel = 0; }
     paint();
     raf = visible && (auto || down || vel) ? requestAnimationFrame(loop) : 0;
   };
@@ -484,14 +485,17 @@ async function route() {
     case 'account': html = views.account(); break; case 'contact': html = views.contact(); break;
     default: html = empty('bag', t('home404'), '#/', t('home'));
   }
-  app.innerHTML = html; app.classList.remove('pt'); void app.offsetWidth; app.classList.add('pt'); scrollTo({ top: 0, behavior: 'instant' });
-  const p = seg[0] === 'product' && pById(seg[1]);
-  document.title = p ? nm(p) + ' | Matjar-MRT' : 'Matjar-MRT | ' + (S.lang === 'fr' ? 'Boutique en ligne en Mauritanie' : 'المنصة الموريتانية للتسوق الإلكتروني');
-  if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
-  if (seg[0] === undefined) initHero();
-  if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
-  if (p) initSwipe();
-  initReveal();
+  const swap = () => {
+    app.innerHTML = html; app.classList.remove('pt'); void app.offsetWidth; app.classList.add('pt'); scrollTo({ top: 0, behavior: 'instant' });
+    const p = seg[0] === 'product' && pById(seg[1]);
+    document.title = p ? nm(p) + ' | Matjar-MRT' : 'Matjar-MRT | ' + (S.lang === 'fr' ? 'Boutique en ligne en Mauritanie' : 'المنصة الموريتانية للتسوق الإلكتروني');
+    if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
+    if (seg[0] === undefined) initHero();
+    if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
+    if (p) initSwipe();
+    initReveal();
+  };
+  if (window.MRTMotion) await window.MRTMotion.swap(swap); else swap();
 }
 function initSwipe() {
   const main = $('#gMain'), thumbs = [...document.querySelectorAll('.thumbs button')]; if (thumbs.length < 2) return;
@@ -548,7 +552,12 @@ document.addEventListener('click', (e) => {
   }
 });
 document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
-document.addEventListener('submit', (e) => { if (e.target.id === 'ckForm') submitOrder(e); });
+let sending = false; // ignores a second tap / Enter while the first order is still in progress
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'ckForm') return;
+  e.preventDefault(); if (sending) return;
+  sending = true; try { await submitOrder(e); } finally { sending = false; }
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (!$('#zoom').hidden) { $('#zoom').hidden = true; document.body.classList.remove('lock'); } else closeAll(); return; }
   if (e.key !== 'Tab') return;
@@ -576,6 +585,6 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion())
   document.addEventListener('pointerout', (e) => { const c = e.target.closest?.('.card, .cat'); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); } }, { passive: true });
 }
 let ticking = false;
-addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { $('#hdr').classList.toggle('scrolled', scrollY > 8); if (!reduceMotion()) document.documentElement.style.setProperty('--sy', Math.min(scrollY, 600)); ticking = false; }); }, { passive: true });
+addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { $('#hdr').classList.toggle('scrolled', scrollY > 8); if (!reduceMotion()) $('.hero')?.style.setProperty('--sy', Math.min(scrollY, 600)); ticking = false; }); }, { passive: true });
 upd(); renderBadges(); route();
 })();
