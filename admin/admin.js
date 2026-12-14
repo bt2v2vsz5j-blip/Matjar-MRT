@@ -99,6 +99,9 @@ async function dash() {
 
 /* ---------- orders ---------- */
 let OF = 'all';
+// mirrors the transitions enforced by the admin_update_order_status database function
+const NEXT = { new: ['processing', 'cancelled'], processing: ['shipped', 'cancelled'], shipped: ['completed', 'cancelled'] };
+const statusErr = (e) => /unauthorized|permission|JWT/i.test(e.message) ? 'ليست لديك صلاحية، أو انتهت الجلسة. سجّل الدخول من جديد' : /fetch|network|load failed/i.test(e.message) ? 'تعذر الاتصال. تحقق من الإنترنت' : e.message;
 async function orders() {
   A.newCount = 0; const nb = $('#nb'); if (nb) nb.hidden = true;
   const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(500); if (error) throw error;
@@ -117,14 +120,17 @@ async function orderModal(o) {
   <div class="panel" style="margin-top:10px"><table>${(items || []).map(i => `<tr><td>${esc(i.product_name)} ${[i.size, i.color].filter(Boolean).map(esc).join(' ')}</td><td>× ${i.quantity}</td><td>${money(i.unit_price * i.quantity)}</td></tr>`).join('')}
   <tr><td>المجموع</td><td></td><td>${money(o.subtotal)}</td></tr>${Number(o.discount_amount) ? `<tr><td>خصم ${esc(o.discount_code || '')}</td><td></td><td>− ${money(o.discount_amount)}</td></tr>` : ''}<tr><td>التوصيل</td><td></td><td>${money(o.delivery_fee)}</td></tr><tr><td><b>الإجمالي</b></td><td></td><td><b>${money(o.total)}</b></td></tr></table></div>
   <p>الدفع: ${o.payment_method === 'cod' ? 'عند الاستلام' : 'إلكتروني'} — ${o.payment_status === 'paid' ? 'مدفوع' : 'غير مدفوع'}</p>
-  <div class="tabs" style="margin-top:12px">${Object.keys(ST).map(k => `<button class="${o.status === k ? 'on' : ''}" data-st="${k}" ${o.status === 'cancelled' && k !== 'cancelled' ? 'disabled' : ''}>${ST[k]}</button>`).join('')}</div>
+  <div class="tabs" style="margin-top:12px">${Object.keys(ST).map(k => `<button class="${o.status === k ? 'on' : ''}" data-st="${k}" ${NEXT[o.status]?.includes(k) ? '' : 'disabled'}>${ST[k]}</button>`).join('')}</div>
   <button class="btn line sm" onclick="window.print()">طباعة</button>`);
+  let busy = false;
   $('#modal').onclick = async (e) => {
     if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
-    const b = e.target.closest('[data-st]'); if (!b || b.disabled) return;
+    const b = e.target.closest('[data-st]'); if (!b || b.disabled || busy) return;
     if (b.dataset.st === 'cancelled' && !confirm('إلغاء الطلب وإرجاع الكميات للمخزون؟')) return;
-    const { data, error } = await sb.from('orders').update({ status: b.dataset.st }).eq('id', o.id).select(); if (error) return toast(errMsg(error), true);
-    if (!data.length) return toast('لم يتم التحديث', true); toast('تم تحديث الحالة'); closeModal(); orders();
+    busy = true; document.querySelectorAll('#modal [data-st]').forEach(x => x.disabled = true);
+    const { data, error } = await sb.rpc('admin_update_order_status', { p_order_id: o.id, p_new_status: b.dataset.st });
+    if (error) toast(statusErr(error), true); else toast(data?.updated ? 'تم تحديث الحالة' : 'الحالة محدّثة من قبل');
+    closeModal(); orders(); // reload either way, so the list shows what the database really holds
   };
 }
 
