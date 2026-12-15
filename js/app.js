@@ -105,15 +105,18 @@ Object.assign(IC, {
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const weak = () => (navigator.deviceMemory && navigator.deviceMemory <= 2) || navigator.connection?.saveData;
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
-const matches = (p, term) => norm([p.name_ar, p.name_fr, p.description_ar, p.description_fr].join(' ')).includes(norm(term));
+const matches = (p, term) => norm([p.name_ar, p.name_fr, p.description_ar, p.description_fr, p.options?.brand].join(' ')).includes(norm(term));
 
+const brandOf = (p) => String(p?.options?.brand || '').trim();
+const brandsList = () => { const m = new Map(); S.products.forEach(p => { const b = brandOf(p); if (b && !m.has(norm(b))) m.set(norm(b), b); }); return [...m.values()]; };
+const brandHref = (b) => '#/shop?brand=' + encodeURIComponent(b);
 function card(p, i = 0) {
   const im = imgs(p)[0], out = p.stock <= 0, pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
   return `<article class="card" style="--i:${Math.min(i, 7)}">
     <a class="pic" href="#/product/${p.id}" tabindex="-1" aria-hidden="true">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="lazy" decoding="async" width="400" height="400">` : placeholder(p)}
       <span class="tags">${out ? `<span class="tag out">${t('out')}</span>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}${!out && isNew(p) ? `<span class="tag new">${t('isNew')}</span>` : ''}</span></a>
     <button class="heart ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button>
-    <div class="body"><h3><a href="#/product/${p.id}">${esc(nm(p))}</a></h3>
+    <div class="body">${brandOf(p) ? `<a class="pbrand" href="${brandHref(brandOf(p))}">${esc(brandOf(p))}</a>` : ''}<h3><a href="#/product/${p.id}">${esc(nm(p))}</a></h3>
       <div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}</div>
       <span class="low">${!out && p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : ''}</span>
       <div class="row2"><button class="btn btn-gold" data-act="buy" data-id="${p.id}" ${out ? 'disabled' : ''}>${t('buy')}</button><button class="btn btn-line sq" data-act="add" data-id="${p.id}" ${out ? 'disabled' : ''} aria-label="${t('add')}" title="${t('add')}"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1 12H6zM9 9V7a3 3 0 0 1 6 0v2M12 12v6M9 15h6"/></svg></button></div></div></article>`;
@@ -396,9 +399,10 @@ views.home = () => {
   ${Array.isArray(reviews) && reviews.length ? `<section class="sec"><div class="wrap"><div class="sec-h rv"><h2>${S.lang === 'fr' ? 'Avis clients' : 'آراء العملاء'}</h2></div><div class="steps rv">${reviews.map(r => `<div class="st plain"><b>${esc(r.name)}</b><span>${esc(r.text)}</span></div>`).join('')}</div></div></section>` : ''}`;
 };
 views.shop = (q) => {
-  const cat = q.get('cat') || '', offers = q.get('offers'), c = S.cats.find(x => x.slug === cat);
-  return `<div class="wrap page"><div class="sec-h"><h1>${offers ? t('offersT') : c ? esc(nm(c)) : t('allProducts')}</h1><span class="count" id="count" aria-live="polite"></span></div>
-  <div class="chips"><a class="chip ${!cat && !offers ? 'on' : ''}" href="#/shop">${t('all')}</a>${S.cats.map(c => `<a class="chip ${cat === c.slug ? 'on' : ''}" href="#/shop?cat=${esc(c.slug)}">${esc(nm(c))}</a>`).join('')}<a class="chip ${offers ? 'on' : ''}" href="#/shop?offers=1">${t('offers')}</a></div>
+  const cat = q.get('cat') || '', offers = q.get('offers'), brand = q.get('brand') || '', c = S.cats.find(x => x.slug === cat), bl = brandsList();
+  return `<div class="wrap page"><div class="sec-h"><h1>${offers ? t('offersT') : brand ? esc(brand) : c ? esc(nm(c)) : t('allProducts')}</h1><span class="count" id="count" aria-live="polite"></span></div>
+  <div class="chips"><a class="chip ${!cat && !offers && !brand ? 'on' : ''}" href="#/shop">${t('all')}</a>${S.cats.map(c => `<a class="chip ${cat === c.slug ? 'on' : ''}" href="#/shop?cat=${esc(c.slug)}">${esc(nm(c))}</a>`).join('')}<a class="chip ${offers ? 'on' : ''}" href="#/shop?offers=1">${t('offers')}</a></div>
+  ${bl.length ? `<div class="chips brands" aria-label="${S.lang === 'fr' ? 'Marques' : 'الماركات'}"><span class="chips-l">${S.lang === 'fr' ? 'Marques' : 'الماركات'}</span>${bl.map(b => `<a class="chip ${norm(brand) === norm(b) ? 'on' : ''}" href="${brandHref(b)}">${esc(b)}</a>`).join('')}</div>` : ''}
   <div class="bar">
     <input class="fld grow" id="fQ" type="search" placeholder="${t('search')}" aria-label="${t('search')}" value="${esc(q.get('q') || '')}">
     <select class="fld" id="fSort" aria-label="${t('sort')}"><option value="new">${t('sNew')}</option><option value="best">${t('sBest')}</option><option value="low">${t('sLow')}</option><option value="high">${t('sHigh')}</option></select>
@@ -408,7 +412,7 @@ views.shop = (q) => {
 };
 function fillShop(q) {
   const cat = S.cats.find(c => c.slug === q.get('cat')), s = $('#fSort').value, min = +$('#fMin').value || 0, max = +$('#fMax').value || Infinity, term = $('#fQ').value.trim();
-  const list = S.products.filter(p => (!cat || p.category_id === cat.id) && (!q.get('offers') || p.sale_price) && unit(p) >= min && unit(p) <= max && (!term || matches(p, term)));
+  const brand = norm(q.get('brand') || ''), list = S.products.filter(p => (!cat || p.category_id === cat.id) && (!brand || norm(brandOf(p)) === brand) && (!q.get('offers') || p.sale_price) && unit(p) >= min && unit(p) <= max && (!term || matches(p, term)));
   list.sort(s === 'low' ? (a, b) => unit(a) - unit(b) : s === 'high' ? (a, b) => unit(b) - unit(a) : s === 'best' ? (a, b) => b.sold_count - a.sold_count : (a, b) => new Date(b.created_at) - new Date(a.created_at));
   $('#count').textContent = t('results', { n: list.length });
   $('#shopGrid').innerHTML = list.length ? list.map(card).join('') : `<div class="empty wide">${ico('bag')}<p>${t('none')}</p><button class="btn btn-gold btn-sm" data-act="reset">${t('reset')}</button></div>`;
@@ -417,10 +421,11 @@ views.product = (id) => {
   const p = pById(id); if (!p) return empty('bag', t('home404'), '#/shop', t('browse'));
   const ims = imgs(p), out = p.stock <= 0, c = S.cats.find(x => x.id === p.category_id), rel = S.products.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 8);
   const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" data-v="${esc(v)}" aria-pressed="false" ${c ? `class="sw${c[2] ? ' light' : ''}" style="--c:${c[0]};--t:${c[1]}" title="${esc(v)}"` : ''}>${c ? `<i class="chk"></i>` : ''}<span>${esc(v)}</span></button>`; }).join('')}</div></div>` : '';
-  const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
-  return `<div class="wrap page product"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
-  <div class="pinfo"><h1>${esc(nm(p))}</h1><div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}<span class="stock ${out ? 'no' : p.stock <= p.low_stock_threshold ? 'few' : ''}">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : t('inStock')}</span></div>
+  const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0, sibs = brandOf(p) ? S.products.filter(x => x.id !== p.id && norm(brandOf(x)) === norm(brandOf(p))) : [];
+  return `<div class="wrap page product${brandOf(p) ? ' has-brand' : ''}${sibs.length ? ' has-sibs' : ''}"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
+  <div class="pinfo">${brandOf(p) ? `<a class="pbrand big" href="${brandHref(brandOf(p))}">${esc(brandOf(p))}</a>` : ''}<h1>${esc(nm(p))}</h1><div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}<span class="stock ${out ? 'no' : p.stock <= p.low_stock_threshold ? 'few' : ''}">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : t('inStock')}</span></div>
     ${p.description_ar || p.description_fr ? `<p class="desc" tabindex="0" role="button" aria-expanded="false">${esc(S.lang === 'fr' && p.description_fr ? p.description_fr : p.description_ar || '')}</p>` : ''}</div>
+  ${sibs.length ? `<nav class="sibs" aria-label="${esc(brandOf(p))}"><a class="chip on" aria-current="page">${esc(nm(p))}</a>${sibs.map(x => `<a class="chip" href="#/product/${x.id}">${esc(nm(x))}</a>`).join('')}</nav>` : ''}
   <div class="pp">
   <div class="gal"><div class="main" id="gMain" data-i="0" data-u="${esc(ims[0] || '')}">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
     <p class="tint-note" id="tintNote" hidden>${S.lang === 'fr' ? 'Pas encore de photo pour cette couleur' : 'لا توجد صورة لهذا اللون بعد'}</p>

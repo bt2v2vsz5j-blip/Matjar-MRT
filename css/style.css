@@ -384,3 +384,15 @@ footer{background:#0a0b0d;color:var(--muted);border-top:1px solid var(--line)}
 }
 body.lock .toasts{bottom:auto;top:calc(12px + env(safe-area-inset-top))}
 [hidden]{display:none!important}
+
+/* brand / collection */
+.pbrand{display:inline-block;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.2px;margin-bottom:2px}.pbrand:hover{text-decoration:underline}
+.pbrand.big{font-size:14px;margin-bottom:4px}
+.body .pbrand{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips.brands{padding-block:0 12px;align-items:center}.chips-l{flex:none;font-size:13px;font-weight:700;color:var(--muted);padding-inline-end:4px}
+.sibs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;padding-block:2px}
+.sibs .chip{padding:6px 14px;font-size:13px;white-space:nowrap}.sibs .chip:not([href]){cursor:default}
+@media(max-width:760px){.sibs{margin-bottom:10px}}
+.has-brand .gal .main{max-height:min(600px,calc(100svh - 385px))}.has-sibs .gal .main{max-height:min(600px,calc(100svh - 430px))}
+@media(max-width:760px){.has-brand .gal .main,.has-sibs .gal .main{max-height:none}}
+.opts button.sw:not(.light){box-shadow:inset 0 0 0 1px rgba(255,255,255,.32)}

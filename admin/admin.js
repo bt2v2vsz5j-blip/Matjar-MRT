@@ -137,10 +137,11 @@ async function orderModal(o) {
 /* ---------- products ---------- */
 async function products() {
   const { data, error } = await sb.from('products').select('*, product_images(id,url,sort_order)').order('created_at', { ascending: false }); if (error) throw error;
+  A.brands = [...new Set(data.map(p => p.options?.brand).filter(Boolean))];
   $('#va').innerHTML = `<button class="btn gold" id="np">+ منتج جديد</button> <button class="btn line sm" id="dd">حذف التجريبية</button>`;
   $('#vc').innerHTML = `<div class="panel"><input class="fld" id="ps" placeholder="بحث..." style="margin-bottom:10px"><table><tr><th></th><th>المنتج</th><th>التصنيف</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th></th></tr><tbody id="pt"></tbody></table></div>`;
-  const draw = () => { const q = $('#ps').value.toLowerCase(); $('#pt').innerHTML = data.filter(p => p.name_ar.toLowerCase().includes(q)).map(p => { const im = (p.product_images || []).sort((a, b) => a.sort_order - b.sort_order)[0];
-    return `<tr><td>${im ? `<img src="${esc(im.url)}" width="40" height="40" style="border-radius:8px;object-fit:cover" alt="">` : ''}</td><td><b>${esc(p.name_ar)}</b>${p.is_demo ? ' <span class="pill">تجريبي</span>' : ''}</td><td>${esc((A.cats.find(c => c.id === p.category_id) || {}).name_ar || '—')}</td>
+  const draw = () => { const q = $('#ps').value.toLowerCase(); $('#pt').innerHTML = data.filter(p => (p.name_ar + ' ' + (p.options?.brand || '')).toLowerCase().includes(q)).map(p => { const im = (p.product_images || []).sort((a, b) => a.sort_order - b.sort_order)[0];
+    return `<tr><td>${im ? `<img src="${esc(im.url)}" width="40" height="40" style="border-radius:8px;object-fit:cover" alt="">` : ''}</td><td><b>${esc(p.name_ar)}</b>${p.options?.brand ? ` <small class="pill">${esc(p.options.brand)}</small>` : ''}${p.is_demo ? ' <span class="pill">تجريبي</span>' : ''}</td><td>${esc((A.cats.find(c => c.id === p.category_id) || {}).name_ar || '—')}</td>
     <td>${money(p.sale_price ?? p.price)}${p.sale_price ? ` <s>${money(p.price)}</s>` : ''}</td><td>${p.stock <= 0 ? '<span class="pill s-cancelled">نفد</span>' : p.stock <= p.low_stock_threshold ? `<span class="pill s-new">${p.stock}</span>` : p.stock}</td>
     <td><button class="pill ${p.is_active ? 's-completed' : ''}" data-tg="${p.id}">${p.is_active ? 'معروض' : 'موقوف'}</button></td><td><button class="btn line sm" data-ed="${p.id}">تعديل</button> <button class="btn red sm" data-del="${p.id}">حذف</button></td></tr>`; }).join(''); };
   draw(); $('#ps').oninput = draw; $('#np').onclick = () => productForm(null);
@@ -156,6 +157,7 @@ function productForm(p) {
   const imgs = p ? (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order) : [];
   modal(`<h3>${p ? 'تعديل منتج' : 'منتج جديد'}<button class="btn line sm" data-x>✕</button></h3>
   <form class="form" id="pf"><label>الاسم (عربي)<input class="fld" name="name_ar" required value="${esc(p?.name_ar)}"></label><label>الاسم (فرنسي — اختياري)<input class="fld" name="name_fr" value="${esc(p?.name_fr)}"></label>
+  <label>اسم الماركة أو المجموعة (اختياري — مثال: جولدن كوليكشن)<input class="fld" name="brand" list="brandlist" maxlength="60" autocomplete="off" value="${esc(p?.options?.brand)}"><datalist id="brandlist">${(A.brands || []).map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
   <label>الوصف<textarea class="fld" name="description_ar">${esc(p?.description_ar)}</textarea></label>
   <div class="g2"><label>التصنيف<select class="fld" name="category_id"><option value="">—</option>${A.cats.map(c => `<option value="${c.id}" ${p?.category_id === c.id ? 'selected' : ''}>${esc(c.name_ar)}</option>`).join('')}</select></label>
   <label>الكمية المتاحة<input class="fld" name="stock" type="number" min="0" required value="${p?.stock ?? 0}"></label>
@@ -171,7 +173,7 @@ function productForm(p) {
     e.preventDefault(); const f = e.target, btn = $('#psv'), pe = $('#pe'); pe.innerHTML = ''; btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
     const list = (s) => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
     const row = { name_ar: f.name_ar.value.trim(), name_fr: f.name_fr.value.trim() || null, description_ar: f.description_ar.value.trim() || null, category_id: f.category_id.value || null, stock: +f.stock.value, price: +f.price.value,
-      sale_price: f.sale_price.value ? +f.sale_price.value : null, low_stock_threshold: +f.low_stock_threshold.value, options: { sizes: list(f.sizes.value), colors: list(f.colors.value) },
+      sale_price: f.sale_price.value ? +f.sale_price.value : null, low_stock_threshold: +f.low_stock_threshold.value, options: (() => { const o = { ...(p?.options || {}), sizes: list(f.sizes.value), colors: list(f.colors.value) }, b = f.brand.value.trim().replace(/\s+/g, ' '); if (b) o.brand = b; else delete o.brand; return o; })(),
       is_active: f.is_active.checked, is_featured: f.is_featured.checked, is_bestseller: f.is_bestseller.checked, is_demo: false };
     try {
       if (row.sale_price != null && row.sale_price >= row.price) throw new Error('سعر الخصم يجب أن يكون أقل من السعر');
