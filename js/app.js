@@ -68,6 +68,9 @@ const placeholder = (p) => { const c = S.cats.find(x => x.id === p.category_id);
 const imgs = (p) => (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order).map(i => i.url);
 const unit = (p) => p.sale_price ?? p.price;
 const isNew = (p) => Date.now() - new Date(p.created_at) < 14 * 864e5;
+// colour name (Arabic / French / English) -> [background, text, isLight]; unknown names stay neutral buttons
+const COLORS = { 'أبيض|blanc|white': ['#ffffff', '#1a1a1a', 1], 'أسود|noir|black': ['#141414', '#ffffff'], 'أحمر|rouge|red': ['#d62828', '#ffffff'], 'أزرق|bleu|blue': ['#1f5fd6', '#ffffff'], 'أخضر|vert|green': ['#1f9d55', '#ffffff'], 'أصفر|jaune|yellow': ['#f6c928', '#1a1a1a', 1], 'برتقالي|orange': ['#f28b1c', '#1a1a1a'], 'وردي|زهري|rose|pink': ['#f08cb4', '#1a1a1a', 1], 'بنفسجي|violet|mauve|purple': ['#7b3fbf', '#ffffff'], 'بني|marron|brown': ['#7a4a2b', '#ffffff'], 'رمادي|gris|grey|gray': ['#8b8f96', '#ffffff'], 'بيج|beige': ['#dcc7a1', '#1a1a1a', 1], 'ذهبي|doré|dore|gold': ['#c9a24a', '#1a1a1a'], 'فضي|argent|silver': ['#c4c8cf', '#1a1a1a', 1], 'كحلي|bleu marine|navy': ['#14264d', '#ffffff'], 'سماوي|turquoise|cyan': ['#35b6d6', '#1a1a1a'], 'عنابي|bordeaux|burgundy': ['#6d1a2e', '#ffffff'], 'زيتي|كاكي|kaki|khaki|olive': ['#6b7a3a', '#ffffff'], 'أرجواني|magenta': ['#b0308f', '#ffffff'], 'سكري|crème|creme|cream': ['#f3e9d2', '#1a1a1a', 1] };
+const colorOf = (n) => { const k = String(n).trim().toLowerCase(); for (const g in COLORS) if (g.split('|').includes(k)) return COLORS[g]; return null; };
 const hasOpts = (p) => (p.options?.sizes?.length || 0) + (p.options?.colors?.length || 0) > 0;
 const pById = (id) => S.products.find(p => p.id === id);
 
@@ -390,7 +393,7 @@ function fillShop(q) {
 views.product = (id) => {
   const p = pById(id); if (!p) return empty('bag', t('home404'), '#/shop', t('browse'));
   const ims = imgs(p), out = p.stock <= 0, c = S.cats.find(x => x.id === p.category_id), rel = S.products.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 8);
-  const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}</b><div class="opts" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => `<button type="button" data-v="${esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></div>` : '';
+  const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" data-v="${esc(v)}" aria-pressed="false" ${c ? `class="sw${c[2] ? ' light' : ''}" style="--c:${c[0]};--t:${c[1]}" title="${esc(v)}"` : ''}>${c ? `<i class="chk"></i>` : ''}<span>${esc(v)}</span></button>`; }).join('')}</div></div>` : '';
   const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
   return `<div class="wrap page"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav><div class="pp">
   <div class="gal"><div class="main" id="gMain" data-i="0">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
@@ -492,7 +495,7 @@ async function route() {
     if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
     if (seg[0] === undefined) initHero();
     if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
-    if (p) initSwipe();
+    if (p) { initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
     initReveal();
   };
   if (window.MRTMotion) await window.MRTMotion.swap(swap); else swap();
@@ -551,7 +554,8 @@ document.addEventListener('click', (e) => {
     if (a === 'padd') addToCart(id, sel, qty); else openCheckout([{ pid: id, qty, size: sel.size || '', color: sel.color || '' }]);
   }
 });
-document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); });
+const pick = (b) => { const g = b.parentElement; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`); if (l) l.textContent = b.dataset.v; };
+document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) pick(b); });
 let sending = false; // ignores a second tap / Enter while the first order is still in progress
 document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'ckForm') return;
