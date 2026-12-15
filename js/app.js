@@ -68,9 +68,32 @@ const placeholder = (p) => { const c = S.cats.find(x => x.id === p.category_id);
 const imgs = (p) => (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order).map(i => i.url);
 const unit = (p) => p.sale_price ?? p.price;
 const isNew = (p) => Date.now() - new Date(p.created_at) < 14 * 864e5;
-// colour name (Arabic / French / English) -> [background, text, isLight]; unknown names stay neutral buttons
-const COLORS = { 'أبيض|blanc|white': ['#ffffff', '#1a1a1a', 1], 'أسود|noir|black': ['#141414', '#ffffff'], 'أحمر|rouge|red': ['#d62828', '#ffffff'], 'أزرق|bleu|blue': ['#1f5fd6', '#ffffff'], 'أخضر|vert|green': ['#1f9d55', '#ffffff'], 'أصفر|jaune|yellow': ['#f6c928', '#1a1a1a', 1], 'برتقالي|orange': ['#f28b1c', '#1a1a1a'], 'وردي|زهري|rose|pink': ['#f08cb4', '#1a1a1a', 1], 'بنفسجي|violet|mauve|purple': ['#7b3fbf', '#ffffff'], 'بني|marron|brown': ['#7a4a2b', '#ffffff'], 'رمادي|gris|grey|gray': ['#8b8f96', '#ffffff'], 'بيج|beige': ['#dcc7a1', '#1a1a1a', 1], 'ذهبي|doré|dore|gold': ['#c9a24a', '#1a1a1a'], 'فضي|argent|silver': ['#c4c8cf', '#1a1a1a', 1], 'كحلي|bleu marine|navy': ['#14264d', '#ffffff'], 'سماوي|turquoise|cyan': ['#35b6d6', '#1a1a1a'], 'عنابي|bordeaux|burgundy': ['#6d1a2e', '#ffffff'], 'زيتي|كاكي|kaki|khaki|olive': ['#6b7a3a', '#ffffff'], 'أرجواني|magenta': ['#b0308f', '#ffffff'], 'سكري|crème|creme|cream': ['#f3e9d2', '#1a1a1a', 1] };
-const colorOf = (n) => { const k = String(n).trim().toLowerCase(); for (const g in COLORS) if (g.split('|').includes(k)) return COLORS[g]; return null; };
+// colour names (Arabic / French / English, with or without hamza and diacritics) -> swatch colour; unknown names stay plain buttons
+const normC = (x) => String(x).toLowerCase().normalize('NFD').replace(/[ً-ْٰـ̀-ͯ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+const COLOR_SRC = {
+  '#ffffff': 'أبيض|blanc|white|ابيض ثلجي', '#f4f1ea': 'أوف وايت|off white|blanc cassé|ابيض مكسور', '#141414': 'أسود|noir|black|اسود فحمي',
+  '#8b8f96': 'رمادي|gris|grey|gray|رصاصي', '#c4c7cc': 'رمادي فاتح|gris clair|light grey', '#4a4d54': 'رمادي غامق|gris foncé|gris fonce|dark grey|anthracite|فحمي',
+  '#d62828': 'أحمر|rouge|red', '#6d1a2e': 'عنابي|خمري|bordeaux|burgundy|أحمر غامق|rouge foncé', '#ef6a6a': 'أحمر فاتح|rouge clair',
+  '#1f5fd6': 'أزرق|bleu|blue', '#14264d': 'كحلي|أزرق كحلي|bleu marine|navy|نيلي|bleu foncé|أزرق غامق', '#5bb8e8': 'سماوي|أزرق سماوي|bleu ciel|sky blue|أزرق فاتح|bleu clair', '#2345c9': 'أزرق ملكي|bleu roi|royal blue',
+  '#1bb7b0': 'تركواز|تركوازي|فيروزي|turquoise|cyan',
+  '#1f9d55': 'أخضر|vert|green', '#6b7a3a': 'زيتي|زيتوني|أخضر زيتي|أخضر زيتوني|olive|vert olive|كاكي|kaki|khaki', '#14532d': 'أخضر غامق|vert foncé|vert fonce|dark green', '#7bd389': 'أخضر فاتح|vert clair|light green', '#98e0b8': 'نعناعي|أخضر نعناعي|menthe|mint', '#0a8f5c': 'زمردي|أخضر زمردي|émeraude|emeraude|emerald',
+  '#f6c928': 'أصفر|jaune|yellow', '#d4a017': 'خردلي|أصفر خردلي|moutarde|mustard', '#c5e234': 'ليموني|lime',
+  '#f28b1c': 'برتقالي|orange', '#f26b5b': 'مرجاني|corail|coral', '#f4978e': 'سلموني|saumon|salmon',
+  '#f08cb4': 'وردي|زهري|rose|pink', '#f8c6dc': 'وردي فاتح|rose pâle|rose pale', '#d6247d': 'فوشيا|fuchsia',
+  '#7b3fbf': 'بنفسجي|violet|mauve|purple|موف', '#c8a2e0': 'ليلكي|lilas|lilac', '#b9a6e8': 'لافندر|lavande|lavender', '#b0308f': 'أرجواني|magenta',
+  '#7a4a2b': 'بني|marron|brown', '#a9744f': 'بني فاتح|marron clair', '#3e2415': 'بني غامق|شوكولاتي|قهوائي|chocolat|chocolate', '#b98550': 'جملي|camel', '#a4452c': 'طوبي|brique|brick',
+  '#dcc7a1': 'بيج|beige', '#f3e9d2': 'سكري|كريمي|عاجي|crème|creme|cream|ivoire|ivory', '#cdb48a': 'رملي|sable|sand',
+  '#c9a24a': 'ذهبي|doré|dore|gold', '#c4c8cf': 'فضي|argent|silver', '#a46628': 'برونزي|bronze'
+};
+const COLOR_MAP = new Map(); for (const hex in COLOR_SRC) for (const n of COLOR_SRC[hex].split('|')) COLOR_MAP.set(normC(n), hex);
+const MODS = { 'فاتح': .35, 'clair': .35, 'light': .35, 'غامق': -.35, 'foncé': -.35, 'fonce': -.35, 'dark': -.35 };
+const mixHex = (hex, k) => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), to = k > 0 ? 255 : 0, f = Math.abs(k); return '#' + v.map(c => Math.round(c + (to - c) * f).toString(16).padStart(2, '0')).join(''); };
+const hexOf = (n) => { // exact name first, then "base colour + light/dark" (e.g. "أخضر فاتح جدا")
+  const k = normC(n); if (COLOR_MAP.has(k)) return COLOR_MAP.get(k);
+  const parts = k.split(' '), mod = parts.find(w => MODS[w]); if (!mod) return null;
+  const base = parts.filter(w => w !== mod).join(' '); return COLOR_MAP.has(base) ? mixHex(COLOR_MAP.get(base), MODS[mod]) : null;
+};
+const colorOf = (n) => { const h = hexOf(n); if (!h) return null; const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), light = r * .299 + g * .587 + b * .114 > 170; return [h, light ? '#1a1a1a' : '#ffffff', light ? 1 : 0]; };
 const hasOpts = (p) => (p.options?.sizes?.length || 0) + (p.options?.colors?.length || 0) > 0;
 const pById = (id) => S.products.find(p => p.id === id);
 
@@ -400,7 +423,7 @@ views.product = (id) => {
     ${p.description_ar || p.description_fr ? `<p class="desc" tabindex="0" role="button" aria-expanded="false">${esc(S.lang === 'fr' && p.description_fr ? p.description_fr : p.description_ar || '')}</p>` : ''}</div>
   <div class="pp">
   <div class="gal"><div class="main" id="gMain" data-i="0" data-u="${esc(ims[0] || '')}">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
-    <p class="tint-note" id="tintNote" hidden>${S.lang === 'fr' ? 'Aperçu approximatif de la couleur' : 'معاينة تقريبية للون'}</p>
+    <p class="tint-note" id="tintNote" hidden>${S.lang === 'fr' ? 'Pas encore de photo pour cette couleur' : 'لا توجد صورة لهذا اللون بعد'}</p>
     ${ims.length > 1 ? `<div class="thumbs">${ims.map((u, i) => `<button class="${i ? '' : 'on'}" data-act="thumb" data-u="${esc(u)}" aria-label="${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
   <div class="info"><div class="sel">${opt('color', t('color'), p.options?.colors)}${opt('size', t('size'), p.options?.sizes)}
     <div class="opt qrow"><b>${t('qty')}</b><div class="qty"><button data-act="pdec" aria-label="-">−</button><span id="pq" data-max="${Math.max(1, Math.min(99, p.stock))}">1</span><button data-act="pinc" aria-label="+">+</button></div></div></div>
@@ -496,7 +519,7 @@ async function route() {
     if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
     if (seg[0] === undefined) initHero();
     if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
-    if (p) { initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
+    if (p) { if ((p.options?.colors?.length || 0) > 1 && imgs(p).length) cmFor(p.id); initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
     initReveal();
   };
   if (window.MRTMotion) await window.MRTMotion.swap(swap); else swap();
@@ -542,7 +565,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'inc' || a === 'dec' || a === 'del') { const l = S.cart.find(x => lineKey(x) === el.dataset.k), p = l && pById(l.pid); if (!l) return; if (a === 'del') S.cart = S.cart.filter(x => x !== l); else { l.qty += a === 'inc' ? 1 : -1; l.qty = Math.max(1, Math.min(l.qty, p ? p.stock : 99, 99)); } saveCart(); openDrawer(); }
   else if (a === 'checkout') openCheckout(S.cart);
   else if (a === 'applycode') applyCode();
-  else if (a === 'thumb') { const all = [...document.querySelectorAll('.thumbs button')], m = $('#gMain'); m.dataset.i = all.indexOf(el); const img = m.querySelector('img'); m.dataset.u = el.dataset.u; img.src = el.dataset.u; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap'); all.forEach(b => b.classList.toggle('on', b === el)); applyTint(); }
+  else if (a === 'thumb') { showThumb(el); syncColor(el.dataset.u); }
   else if (a === 'zoom') { const img = el.querySelector('img'); openZoom(img.src, img.alt); }
   else if (a === 'zoomclose') { $('#zoom').hidden = true; document.body.classList.remove('lock'); }
   else if (a === 'reset') { ['#fQ', '#fMin', '#fMax'].forEach(s => $(s).value = ''); $('#fSort').value = 'new'; if (here() === '#/shop') fillShop(new URLSearchParams()); else location.hash = '#/shop'; }
@@ -555,43 +578,59 @@ document.addEventListener('click', (e) => {
     if (a === 'padd') addToCart(id, sel, qty); else openCheckout([{ pid: id, qty, size: sel.size || '', color: sel.color || '' }]);
   }
 });
-// --- colour preview: recolours the product photo (background is kept) so the shopper sees the chosen colour ---
-const tintCache = new Map(), loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = u; });
-async function tintImage(url, hex) {
-  const key = url + hex; if (tintCache.has(key)) return tintCache.get(key);
-  const im = await loadImg(url), k = Math.min(1, 720 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+// --- colour <-> photo matching: each real product photo is matched to the colour it shows (no recolouring) ---
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const toLab = ([r, g, b]) => { const f = (c) => { c /= 255; return c > .04045 ? ((c + .055) / 1.055) ** 2.4 : c / 12.92; }, R = f(r), G = f(g), B = f(b), q = (t) => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, X = q((R * .4124 + G * .3576 + B * .1805) / .95047), Y = q(R * .2126 + G * .7152 + B * .0722), Z = q((R * .0193 + G * .1192 + B * .9505) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
+const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const photoColorCache = new Map();
+async function photoColor(url) { // typical colour of the garment: median of the non-background pixels in the middle of the photo
+  if (photoColorCache.has(url)) return photoColorCache.get(url);
+  const im = await loadImg(url), k = Math.min(1, 140 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(2, Math.round(im.naturalWidth * k)), h = Math.max(2, Math.round(im.naturalHeight * k));
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
-  const id = cx.getImageData(0, 0, w, h), d = id.data, n = w * h; // throws when the image host blocks pixel access
-  let br = 0, bg = 0, bb = 0, bc = 0; const edge = (x, y) => { const o = (y * w + x) * 4; br += d[o]; bg += d[o + 1]; bb += d[o + 2]; bc++; };
+  const d = cx.getImageData(0, 0, w, h).data, n = w * h; // throws when the image host blocks pixel access
+  let br = 0, bg = 0, bb = 0, bc = 0; const edge = (x, y) => { const o = (y * w + x) * 4; if (d[o + 3] > 40) { br += d[o]; bg += d[o + 1]; bb += d[o + 2]; bc++; } };
   for (let x = 0; x < w; x++) { edge(x, 0); edge(x, h - 1); } for (let y = 1; y < h - 1; y++) { edge(0, y); edge(w - 1, y); }
-  br /= bc; bg /= bc; bb /= bc;
-  const near = (i) => { const o = i * 4, dr = d[o] - br, dg = d[o + 1] - bg, db = d[o + 2] - bb; return dr * dr + dg * dg + db * db < 2400; };
-  const bgm = new Uint8Array(n), st = new Int32Array(n); let sp = 0;
-  const push = (i) => { if (!bgm[i] && near(i)) { bgm[i] = 1; st[sp++] = i; } };
+  if (bc) { br /= bc; bg /= bc; bb /= bc; }
+  const isBg = (i) => { const o = i * 4; if (d[o + 3] <= 40) return true; if (!bc) return false; const dr = d[o] - br, dg = d[o + 1] - bg, db = d[o + 2] - bb; return dr * dr + dg * dg + db * db < 1800; };
+  const bgm = new Uint8Array(n), st = new Int32Array(n); let sp = 0; const push = (i) => { if (!bgm[i] && isBg(i)) { bgm[i] = 1; st[sp++] = i; } };
   for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
   while (sp) { const i = st[--sp], x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < n - w) push(i + w); }
-  let fg = 0, lsum = 0; for (let i = 0; i < n; i++) if (!bgm[i]) { fg++; lsum += d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114; }
-  if (fg < n * .06 || fg > n * .985) { tintCache.set(key, null); return null; } // no clear background: caller uses the overlay instead
-  const l0 = lsum / fg, t = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
-  for (let i = 0; i < n; i++) if (!bgm[i]) {
-    const o = i * 4, s = Math.max(.12, Math.min(2.2, (d[o] * .299 + d[o + 1] * .587 + d[o + 2] * .114) / l0)), hi = s > 1 ? Math.min(1, (s - 1) * .7) : 0;
-    for (let c = 0; c < 3; c++) d[o + c] = t[c] * Math.min(s, 1) + (255 - t[c]) * hi;
-  }
-  cx.putImageData(id, 0, 0); const out = cv.toDataURL('image/jpeg', .9); tintCache.set(key, out); return out;
+  const rs = [], gs = [], bs = []; let fg = 0; for (let i = 0; i < n; i++) if (!bgm[i]) fg++;
+  const useBg = fg < n * .05; // no clear background found: use the middle of the photo
+  for (let y = Math.floor(h * .25); y < h * .8; y++) for (let x = Math.floor(w * .25); x < w * .75; x++) { const i = y * w + x; if (useBg || !bgm[i]) { const o = i * 4; if (d[o + 3] > 40) { rs.push(d[o]); gs.push(d[o + 1]); bs.push(d[o + 2]); } } }
+  if (rs.length < 10) { photoColorCache.set(url, null); return null; }
+  const med = (a) => a.sort((p, q) => p - q)[a.length >> 1], rgb = [med(rs), med(gs), med(bs)]; photoColorCache.set(url, rgb); return rgb;
 }
-let tintSeq = 0;
-async function applyTint() {
-  const m = $('#gMain'); if (!m) return; const img = m.querySelector('img'), on = document.querySelector('.opts.colors .on'), c = on && colorOf(on.dataset.v), note = $('#tintNote'), seq = ++tintSeq;
-  m.classList.remove('tintov', 'tinted');
-  if (!c) { if (img && m.dataset.u) img.src = m.dataset.u; if (note) note.hidden = true; return; }
-  m.style.setProperty('--tint', c[0]); if (note) note.hidden = false;
-  if (!img) return m.classList.add('tinted');
-  let out = null; try { out = await tintImage(m.dataset.u, c[0]); } catch { /* blocked or failed: overlay below */ }
-  if (seq !== tintSeq) return;
-  if (out) img.src = out; else { img.src = m.dataset.u; m.classList.add('tintov'); }
-  img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+const permBest = (D) => { const n = D.length; let best = Infinity, arg = null; const used = Array(n).fill(false), cur = []; (function go(i, sum) { if (sum >= best) return; if (i === n) { best = sum; arg = cur.slice(); return; } for (let j = 0; j < n; j++) if (!used[j]) { used[j] = true; cur[i] = j; go(i + 1, sum + D[i][j]); used[j] = false; } })(0, 0); return arg; };
+async function matchColors(p) { // -> { byColor: {colour: [urls]}, byUrl: {url: colour} } or null when photos cannot be read
+  const urls = imgs(p), names = (p.options?.colors || []).filter(n => colorOf(n)); if (urls.length < 1 || names.length < 2) return null;
+  try {
+    const cols = await Promise.all(urls.map(photoColor)), labs = cols.map(c => c && toLab(c)), refs = names.map(n => toLab([1, 3, 5].map(i => parseInt(colorOf(n)[0].slice(i, i + 2), 16))));
+    const D = labs.map(l => refs.map(r => l ? dE(l, r) : 99)), byColor = {}, byUrl = {};
+    const give = (i, j) => { (byColor[names[j]] ||= []).push(urls[i]); byUrl[urls[i]] = names[j]; };
+    if (urls.length === names.length && urls.length <= 8) permBest(D).forEach((j, i) => give(i, j)); // one photo per colour: best overall pairing
+    else D.forEach((row, i) => { const j = row.indexOf(Math.min(...row)); if (row[j] < 60) give(i, j); });
+    return { byColor, byUrl };
+  } catch { return null; }
 }
-const pick = (b) => { const g = b.parentElement; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`); if (l) l.textContent = b.dataset.v; if (g.dataset.opt === 'color') applyTint(); };
+let cmState = null; // { pid, promise }
+const cmFor = (pid) => { const p = pById(pid); if (!cmState || cmState.pid !== pid) cmState = { pid, promise: matchColors(p) }; return cmState.promise; };
+function showThumb(el) {
+  const all = [...document.querySelectorAll('.thumbs button')], m = $('#gMain'), img = m.querySelector('img'); if (!img) return;
+  m.dataset.i = all.indexOf(el); m.dataset.u = el.dataset.u; img.src = el.dataset.u; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+  all.forEach(b => b.classList.toggle('on', b === el));
+}
+async function onColor(name) { // a colour was chosen: show the photo of that colour
+  const pid = location.hash.split('/')[2], note = $('#tintNote'); if (!pid || !$('#gMain')) return; const mm = await cmFor(pid); if (location.hash.split('/')[2] !== pid) return;
+  const urls = mm?.byColor[name]; if (note) note.hidden = !mm || !!urls?.length;
+  if (!urls?.length) return; const cur = $('#gMain').dataset.u, target = urls.includes(cur) ? cur : urls[0], th = [...document.querySelectorAll('.thumbs button')].find(b => b.dataset.u === target);
+  if (th && target !== cur) showThumb(th);
+}
+async function syncColor(url) { // a photo was chosen: select the colour it shows
+  const pid = location.hash.split('/')[2], mm = pid && await cmFor(pid), c = mm?.byUrl[url]; if (!c) return;
+  const b = [...document.querySelectorAll('.opts.colors button')].find(x => x.dataset.v === c); if (b && !b.classList.contains('on')) pick(b, true);
+}
+const pick = (b, silent) => { const g = b.parentElement; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`); if (l) l.textContent = b.dataset.v; if (g.dataset.opt === 'color' && !silent) onColor(b.dataset.v); };
 document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) pick(b); const d = e.target.closest('.desc'); if (d) { d.classList.toggle('open'); d.setAttribute('aria-expanded', d.classList.contains('open')); } });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.desc')) { e.preventDefault(); e.target.click(); } });
 let sending = false; // ignores a second tap / Enter while the first order is still in progress
