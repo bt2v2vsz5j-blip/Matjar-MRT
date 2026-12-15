@@ -395,14 +395,15 @@ views.product = (id) => {
   const ims = imgs(p), out = p.stock <= 0, c = S.cats.find(x => x.id === p.category_id), rel = S.products.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 8);
   const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" data-v="${esc(v)}" aria-pressed="false" ${c ? `class="sw${c[2] ? ' light' : ''}" style="--c:${c[0]};--t:${c[1]}" title="${esc(v)}"` : ''}>${c ? `<i class="chk"></i>` : ''}<span>${esc(v)}</span></button>`; }).join('')}</div></div>` : '';
   const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0;
-  return `<div class="wrap page"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav><div class="pp">
-  <div class="gal"><div class="main" id="gMain" data-i="0">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
+  return `<div class="wrap page product"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
+  <div class="pinfo"><h1>${esc(nm(p))}</h1><div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}<span class="stock ${out ? 'no' : p.stock <= p.low_stock_threshold ? 'few' : ''}">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : t('inStock')}</span></div>
+    ${p.description_ar || p.description_fr ? `<p class="desc" tabindex="0" role="button" aria-expanded="false">${esc(S.lang === 'fr' && p.description_fr ? p.description_fr : p.description_ar || '')}</p>` : ''}</div>
+  <div class="pp">
+  <div class="gal"><div class="main" id="gMain" data-i="0" data-u="${esc(ims[0] || '')}">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
+    <p class="tint-note" id="tintNote" hidden>${S.lang === 'fr' ? 'Aperçu approximatif de la couleur' : 'معاينة تقريبية للون'}</p>
     ${ims.length > 1 ? `<div class="thumbs">${ims.map((u, i) => `<button class="${i ? '' : 'on'}" data-act="thumb" data-u="${esc(u)}" aria-label="${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>
-  <div class="info"><h1>${esc(nm(p))}</h1><div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}</div>
-    <p class="stock ${out ? 'no' : p.stock <= p.low_stock_threshold ? 'few' : ''}">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : t('inStock')}</p>
-    <p class="desc">${esc(S.lang === 'fr' && p.description_fr ? p.description_fr : p.description_ar || '')}</p>
-    ${opt('size', t('size'), p.options?.sizes)}${opt('color', t('color'), p.options?.colors)}
-    <div class="opt"><b>${t('qty')}</b><div class="qty"><button data-act="pdec" aria-label="-">−</button><span id="pq" data-max="${Math.max(1, Math.min(99, p.stock))}">1</span><button data-act="pinc" aria-label="+">+</button></div></div>
+  <div class="info"><div class="sel">${opt('color', t('color'), p.options?.colors)}${opt('size', t('size'), p.options?.sizes)}
+    <div class="opt qrow"><b>${t('qty')}</b><div class="qty"><button data-act="pdec" aria-label="-">−</button><span id="pq" data-max="${Math.max(1, Math.min(99, p.stock))}">1</span><button data-act="pinc" aria-label="+">+</button></div></div></div>
     <div class="buy"><button class="btn btn-gold" data-act="pbuy" data-id="${p.id}" ${out ? 'disabled' : ''}>${t('buy')}</button><button class="btn btn-line" data-act="padd" data-id="${p.id}" ${out ? 'disabled' : ''}>${t('add')}</button>
     <button class="btn btn-line sq heart-btn ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button></div></div></div></div>
   ${section(t('related'), rel, null, 'rail')}`;
@@ -541,7 +542,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'inc' || a === 'dec' || a === 'del') { const l = S.cart.find(x => lineKey(x) === el.dataset.k), p = l && pById(l.pid); if (!l) return; if (a === 'del') S.cart = S.cart.filter(x => x !== l); else { l.qty += a === 'inc' ? 1 : -1; l.qty = Math.max(1, Math.min(l.qty, p ? p.stock : 99, 99)); } saveCart(); openDrawer(); }
   else if (a === 'checkout') openCheckout(S.cart);
   else if (a === 'applycode') applyCode();
-  else if (a === 'thumb') { const all = [...document.querySelectorAll('.thumbs button')], m = $('#gMain'); m.dataset.i = all.indexOf(el); const img = m.querySelector('img'); img.src = el.dataset.u; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap'); all.forEach(b => b.classList.toggle('on', b === el)); }
+  else if (a === 'thumb') { const all = [...document.querySelectorAll('.thumbs button')], m = $('#gMain'); m.dataset.i = all.indexOf(el); const img = m.querySelector('img'); m.dataset.u = el.dataset.u; img.src = el.dataset.u; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap'); all.forEach(b => b.classList.toggle('on', b === el)); applyTint(); }
   else if (a === 'zoom') { const img = el.querySelector('img'); openZoom(img.src, img.alt); }
   else if (a === 'zoomclose') { $('#zoom').hidden = true; document.body.classList.remove('lock'); }
   else if (a === 'reset') { ['#fQ', '#fMin', '#fMax'].forEach(s => $(s).value = ''); $('#fSort').value = 'new'; if (here() === '#/shop') fillShop(new URLSearchParams()); else location.hash = '#/shop'; }
@@ -554,8 +555,45 @@ document.addEventListener('click', (e) => {
     if (a === 'padd') addToCart(id, sel, qty); else openCheckout([{ pid: id, qty, size: sel.size || '', color: sel.color || '' }]);
   }
 });
-const pick = (b) => { const g = b.parentElement; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`); if (l) l.textContent = b.dataset.v; };
-document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) pick(b); });
+// --- colour preview: recolours the product photo (background is kept) so the shopper sees the chosen colour ---
+const tintCache = new Map(), loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+async function tintImage(url, hex) {
+  const key = url + hex; if (tintCache.has(key)) return tintCache.get(key);
+  const im = await loadImg(url), k = Math.min(1, 720 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
+  const id = cx.getImageData(0, 0, w, h), d = id.data, n = w * h; // throws when the image host blocks pixel access
+  let br = 0, bg = 0, bb = 0, bc = 0; const edge = (x, y) => { const o = (y * w + x) * 4; br += d[o]; bg += d[o + 1]; bb += d[o + 2]; bc++; };
+  for (let x = 0; x < w; x++) { edge(x, 0); edge(x, h - 1); } for (let y = 1; y < h - 1; y++) { edge(0, y); edge(w - 1, y); }
+  br /= bc; bg /= bc; bb /= bc;
+  const near = (i) => { const o = i * 4, dr = d[o] - br, dg = d[o + 1] - bg, db = d[o + 2] - bb; return dr * dr + dg * dg + db * db < 2400; };
+  const bgm = new Uint8Array(n), st = new Int32Array(n); let sp = 0;
+  const push = (i) => { if (!bgm[i] && near(i)) { bgm[i] = 1; st[sp++] = i; } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (sp) { const i = st[--sp], x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < n - w) push(i + w); }
+  let fg = 0, lsum = 0; for (let i = 0; i < n; i++) if (!bgm[i]) { fg++; lsum += d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114; }
+  if (fg < n * .06 || fg > n * .985) { tintCache.set(key, null); return null; } // no clear background: caller uses the overlay instead
+  const l0 = lsum / fg, t = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  for (let i = 0; i < n; i++) if (!bgm[i]) {
+    const o = i * 4, s = Math.max(.12, Math.min(2.2, (d[o] * .299 + d[o + 1] * .587 + d[o + 2] * .114) / l0)), hi = s > 1 ? Math.min(1, (s - 1) * .7) : 0;
+    for (let c = 0; c < 3; c++) d[o + c] = t[c] * Math.min(s, 1) + (255 - t[c]) * hi;
+  }
+  cx.putImageData(id, 0, 0); const out = cv.toDataURL('image/jpeg', .9); tintCache.set(key, out); return out;
+}
+let tintSeq = 0;
+async function applyTint() {
+  const m = $('#gMain'); if (!m) return; const img = m.querySelector('img'), on = document.querySelector('.opts.colors .on'), c = on && colorOf(on.dataset.v), note = $('#tintNote'), seq = ++tintSeq;
+  m.classList.remove('tintov', 'tinted');
+  if (!c) { if (img && m.dataset.u) img.src = m.dataset.u; if (note) note.hidden = true; return; }
+  m.style.setProperty('--tint', c[0]); if (note) note.hidden = false;
+  if (!img) return m.classList.add('tinted');
+  let out = null; try { out = await tintImage(m.dataset.u, c[0]); } catch { /* blocked or failed: overlay below */ }
+  if (seq !== tintSeq) return;
+  if (out) img.src = out; else { img.src = m.dataset.u; m.classList.add('tintov'); }
+  img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+}
+const pick = (b) => { const g = b.parentElement; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`); if (l) l.textContent = b.dataset.v; if (g.dataset.opt === 'color') applyTint(); };
+document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) pick(b); const d = e.target.closest('.desc'); if (d) { d.classList.toggle('open'); d.setAttribute('aria-expanded', d.classList.contains('open')); } });
+document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.desc')) { e.preventDefault(); e.target.click(); } });
 let sending = false; // ignores a second tap / Enter while the first order is still in progress
 document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'ckForm') return;
