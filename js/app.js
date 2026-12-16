@@ -93,8 +93,13 @@ const hexOf = (n) => { // exact name first, then "base colour + light/dark" (e.g
   const parts = k.split(' '), mod = parts.find(w => MODS[w]); if (!mod) return null;
   const base = parts.filter(w => w !== mod).join(' '); return COLOR_MAP.has(base) ? mixHex(COLOR_MAP.get(base), MODS[mod]) : null;
 };
+const AUTO = [['#ffffff', 'أبيض', 'Blanc'], ['#141414', 'أسود', 'Noir'], ['#8b8f96', 'رمادي', 'Gris'], ['#d62828', 'أحمر', 'Rouge'], ['#6d1a2e', 'عنابي', 'Bordeaux'], ['#1f5fd6', 'أزرق', 'Bleu'], ['#14264d', 'أزرق كحلي', 'Bleu marine'], ['#5bb8e8', 'سماوي', 'Bleu ciel'], ['#1f9d55', 'أخضر', 'Vert'], ['#6b7a3a', 'أخضر زيتوني', 'Vert olive'], ['#14532d', 'أخضر غامق', 'Vert foncé'], ['#f6c928', 'أصفر', 'Jaune'], ['#f28b1c', 'برتقالي', 'Orange'], ['#f08cb4', 'وردي', 'Rose'], ['#7b3fbf', 'بنفسجي', 'Violet'], ['#7a4a2b', 'بني', 'Marron'], ['#dcc7a1', 'بيج', 'Beige'], ['#1bb7b0', 'تركوازي', 'Turquoise']];
+for (const [h, a, f] of AUTO) for (const n of [a, f]) if (!COLOR_MAP.has(normC(n))) COLOR_MAP.set(normC(n), h);
 const colorOf = (n) => { const h = hexOf(n); if (!h) return null; const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), light = r * .299 + g * .587 + b * .114 > 170; return [h, light ? '#1a1a1a' : '#ffffff', light ? 1 : 0]; };
-const hasOpts = (p) => (p.options?.sizes?.length || 0) + (p.options?.colors?.length || 0) > 0;
+const swBtn = (v, k = 'color') => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" data-v="${esc(v)}" aria-pressed="false" ${c ? `class="sw${c[2] ? ' light' : ''}" style="--c:${c[0]};--t:${c[1]}" title="${esc(v)}"` : ''}>${c ? `<i class="chk"></i>` : ''}<span>${esc(v)}</span></button>`; };
+const cmNames = new Map(); // product id -> colour names found from its photos (once known)
+const needColor = (p) => !!p.options?.colors?.length || (imgs(p).length > 1 && (!cmNames.has(p.id) || cmNames.get(p.id).length > 1));
+const hasOpts = (p) => (p.options?.sizes?.length || 0) > 0 || needColor(p);
 const pById = (id) => S.products.find(p => p.id === id);
 
 Object.assign(IC, {
@@ -145,7 +150,7 @@ function renderBadges() {
 }
 function addToCart(pid, opt = {}, qty = 1) {
   const p = pById(pid); if (!p || p.stock <= 0) return;
-  if (hasOpts(p) && ((p.options.sizes?.length && !opt.size) || (p.options.colors?.length && !opt.color))) { location.hash = '#/product/' + pid; toast(t('pickOpt'), true); return; }
+  if (hasOpts(p) && ((p.options.sizes?.length && !opt.size) || (needColor(p) && !opt.color))) { location.hash = '#/product/' + pid; toast(t('pickOpt'), true); return; }
   const l = { pid, qty, size: opt.size || '', color: opt.color || '' }, ex = S.cart.find(x => lineKey(x) === lineKey(l));
   if (ex) ex.qty = Math.min(ex.qty + qty, p.stock, 99); else S.cart.push({ ...l, qty: Math.min(qty, p.stock) });
   saveCart(); bump($('#cartBtn')); toast(t('added'));
@@ -420,7 +425,7 @@ function fillShop(q) {
 views.product = (id) => {
   const p = pById(id); if (!p) return empty('bag', t('home404'), '#/shop', t('browse'));
   const ims = imgs(p), out = p.stock <= 0, c = S.cats.find(x => x.id === p.category_id), rel = S.products.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 8);
-  const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" data-v="${esc(v)}" aria-pressed="false" ${c ? `class="sw${c[2] ? ' light' : ''}" style="--c:${c[0]};--t:${c[1]}" title="${esc(v)}"` : ''}>${c ? `<i class="chk"></i>` : ''}<span>${esc(v)}</span></button>`; }).join('')}</div></div>` : '';
+  const opt = (k, label, arr) => (arr?.length || (k === 'color' && imgs(p).length > 1)) ? `<div class="opt"${arr?.length ? '' : ' hidden'}><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${(arr || []).map(v => swBtn(v, k)).join('')}</div></div>` : '';
   const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0, sibs = brandOf(p) ? S.products.filter(x => x.id !== p.id && norm(brandOf(x)) === norm(brandOf(p))) : [];
   return `<div class="wrap page product${brandOf(p) ? ' has-brand' : ''}${sibs.length ? ' has-sibs' : ''}"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
   <div class="pinfo">${brandOf(p) ? `<a class="pbrand big" href="${brandHref(brandOf(p))}">${esc(brandOf(p))}</a>` : ''}<h1>${esc(nm(p))}</h1><div class="price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}${pct > 0 ? `<span class="tag sale">${t('sale')} <bdi>${pct}%</bdi></span>` : ''}<span class="stock ${out ? 'no' : p.stock <= p.low_stock_threshold ? 'few' : ''}">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left', { n: p.stock }) : t('inStock')}</span></div>
@@ -524,7 +529,7 @@ async function route() {
     if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
     if (seg[0] === undefined) initHero();
     if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
-    if (p) { if ((p.options?.colors?.length || 0) > 1 && imgs(p).length) cmFor(p.id); initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
+    if (p) { if (imgs(p).length && ((p.options?.colors?.length || 0) > 1 || imgs(p).length > 1)) cmFor(p.id).then(mm => applyColors(p, mm)); initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
     initReveal();
   };
   if (window.MRTMotion) await window.MRTMotion.swap(swap); else swap();
@@ -578,7 +583,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'pinc' || a === 'pdec') { const s = $('#pq'), max = +s.dataset.max, n = +s.textContent + (a === 'pinc' ? 1 : -1); if (n > max) toast(t('qtyMax'), true); s.textContent = Math.max(1, Math.min(max, n)); }
   else if (a === 'padd' || a === 'pbuy') {
     const p = pById(id), sel = {}; document.querySelectorAll('.opts').forEach(g => { const on = g.querySelector('.on'); sel[g.dataset.opt] = on ? on.dataset.v : ''; });
-    if ((p.options?.sizes?.length && !sel.size) || (p.options?.colors?.length && !sel.color)) { document.querySelectorAll('.opts').forEach(g => { if (!g.querySelector('.on')) { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); } }); return toast(t('pickOpt'), true); }
+    if ((p.options?.sizes?.length && !sel.size) || (document.querySelector('.opts.colors button') && !sel.color)) { document.querySelectorAll('.opts').forEach(g => { if (!g.querySelector('.on')) { g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); } }); return toast(t('pickOpt'), true); }
     const qty = Math.min(+$('#pq').textContent, p.stock);
     if (a === 'padd') addToCart(id, sel, qty); else openCheckout([{ pid: id, qty, size: sel.size || '', color: sel.color || '' }]);
   }
@@ -607,19 +612,31 @@ async function photoColor(url) { // typical colour of the garment: median of the
   const med = (a) => a.sort((p, q) => p - q)[a.length >> 1], rgb = [med(rs), med(gs), med(bs)]; photoColorCache.set(url, rgb); return rgb;
 }
 const permBest = (D) => { const n = D.length; let best = Infinity, arg = null; const used = Array(n).fill(false), cur = []; (function go(i, sum) { if (sum >= best) return; if (i === n) { best = sum; arg = cur.slice(); return; } for (let j = 0; j < n; j++) if (!used[j]) { used[j] = true; cur[i] = j; go(i + 1, sum + D[i][j]); used[j] = false; } })(0, 0); return arg; };
-async function matchColors(p) { // -> { byColor: {colour: [urls]}, byUrl: {url: colour} } or null when photos cannot be read
-  const urls = imgs(p), names = (p.options?.colors || []).filter(n => colorOf(n)); if (urls.length < 1 || names.length < 2) return null;
+const autoName = (rgb) => { const l = toLab(rgb); let best = AUTO[0], bd = 1e9; for (const a of AUTO) { const d = dE(l, toLab([1, 3, 5].map(i => parseInt(a[0].slice(i, i + 2), 16)))); if (d < bd) { bd = d; best = a; } } return S.lang === 'fr' ? best[2] : best[1]; };
+async function matchColors(p) { // -> { names, byColor: {colour: [urls]}, byUrl: {url: colour} }: every photo gets a colour (typed names first, the rest named from the photo itself)
+  const urls = imgs(p), typed = p.options?.colors || [], names = typed.filter(n => colorOf(n)); if (urls.length < 1 || (!typed.length && urls.length < 2)) return null;
   try {
-    const cols = await Promise.all(urls.map(photoColor)), labs = cols.map(c => c && toLab(c)), refs = names.map(n => toLab([1, 3, 5].map(i => parseInt(colorOf(n)[0].slice(i, i + 2), 16))));
-    const D = labs.map(l => refs.map(r => l ? dE(l, r) : 99)), byColor = {}, byUrl = {};
-    const give = (i, j) => { (byColor[names[j]] ||= []).push(urls[i]); byUrl[urls[i]] = names[j]; };
-    if (urls.length === names.length && urls.length <= 8) permBest(D).forEach((j, i) => give(i, j)); // one photo per colour: best overall pairing
-    else D.forEach((row, i) => { const j = row.indexOf(Math.min(...row)); if (row[j] < 60) give(i, j); });
-    return { byColor, byUrl };
+    const cols = await Promise.all(urls.map(photoColor)), labs = cols.map(c => c && toLab(c)), byColor = {}, byUrl = {};
+    const give = (i, c) => { (byColor[c] ||= []).push(urls[i]); byUrl[urls[i]] = c; };
+    if (names.length) {
+      const refs = names.map(n => toLab([1, 3, 5].map(i => parseInt(colorOf(n)[0].slice(i, i + 2), 16)))), D = labs.map(l => refs.map(r => l ? dE(l, r) : 99));
+      if (names.length > 1 && urls.length === names.length && urls.length <= 8) permBest(D).forEach((j, i) => give(i, names[j])); // one photo per colour: best overall pairing
+      else D.forEach((row, i) => { const j = row.indexOf(Math.min(...row)); if (row[j] < 60) give(i, names[j]); });
+    }
+    urls.forEach((u, i) => { if (!byUrl[u] && cols[i]) give(i, autoName(cols[i])); }); // photos without a typed colour: name it from the photo
+    const all = [...typed]; urls.forEach(u => { const c = byUrl[u]; if (c && !all.some(x => normC(x) === normC(c))) all.push(c); });
+    return { names: all, byColor, byUrl };
   } catch { return null; }
 }
 let cmState = null; // { pid, promise }
-const cmFor = (pid) => { const p = pById(pid); if (!cmState || cmState.pid !== pid) cmState = { pid, promise: matchColors(p) }; return cmState.promise; };
+const cmFor = (pid) => { const p = pById(pid), key = pid + S.lang; if (!cmState || cmState.pid !== key) cmState = { pid: key, promise: matchColors(p).then(r => { cmNames.set(pid, r ? r.names : (p.options?.colors || [])); return r; }) }; return cmState.promise; };
+function applyColors(p, mm) { // show the colours found in the photos as swatches (also when the owner typed none)
+  if (location.hash.split('/')[2] !== p.id) return; const g = document.querySelector('.opts[data-opt="color"]'); if (!g || !mm) return;
+  const want = mm.names, have = [...g.querySelectorAll('button')].map(b => b.dataset.v);
+  if (want.length > 1 && (want.length !== have.length || want.some((n, i) => n !== have[i]))) { const on = g.querySelector('.on')?.dataset.v; g.innerHTML = want.map(v => swBtn(v)).join(''); const b = [...g.querySelectorAll('button')].find(x => x.dataset.v === on); if (b) pick(b, true); }
+  const box = g.closest('.opt'); if (box) box.hidden = !g.querySelector('button');
+  const bs = g.querySelectorAll('button'); if (bs.length === 1) pick(bs[0]);
+}
 function showThumb(el) {
   const all = [...document.querySelectorAll('.thumbs button')], m = $('#gMain'), img = m.querySelector('img'); if (!img) return;
   m.dataset.i = all.indexOf(el); m.dataset.u = el.dataset.u; img.src = el.dataset.u; img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
