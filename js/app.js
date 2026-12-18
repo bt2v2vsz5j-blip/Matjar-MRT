@@ -390,7 +390,7 @@ views.home = () => {
   ${S.products.length ? '' : `<div class="wrap">${empty('bag', t('none'))}</div>`}
   ${section(t('best'), best, '#/shop?sort=best')}
   ${section(t('newT'), fresh, '#/shop', 'rail', 'alt')}
-  ${section(t('offersT'), sales, '#/shop?offers=1', 'rail')}
+  <section class="deal-ribbon"><div class="deal-ribbon-copy"><span class="deal-kicker">MATJAR MRT • عروض مختارة</span><h2>وفر أكثر مع عروض اليوم</h2><p>تخفيضات تظهر على المنتجات التي لها سعر عرض فعلي.</p></div><a class="deal-ribbon-action" href="#/shop?offers=1"><strong>${sales.length}</strong><span>منتجاً عليه عرض</span><b>اكتشف العروض ←</b></a></section>${section(t('offersT'), sales, '#/shop?offers=1', 'rail')}
   ${live.length ? `<section class="promo"><div class="wrap"><div class="promo-in rv"><span class="eyebrow">${t('promoK')}</span><h2>${t('promoT')}</h2><p>${t('promoP')}</p><a class="btn btn-gold" href="#/shop">${t('shopNow')}</a></div></div></section>` : ''}
   ${section(t('allProducts'), live, '#/shop', 'grid', 'all-products')}
   ${section(t('featuredT'), featured, '#/shop', 'rail')}
