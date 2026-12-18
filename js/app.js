@@ -392,6 +392,7 @@ views.home = () => {
   ${section(t('newT'), fresh, '#/shop', 'rail', 'alt')}
   ${section(t('offersT'), sales, '#/shop?offers=1', 'rail')}
   ${live.length ? `<section class="promo"><div class="wrap"><div class="promo-in rv"><span class="eyebrow">${t('promoK')}</span><h2>${t('promoT')}</h2><p>${t('promoP')}</p><a class="btn btn-gold" href="#/shop">${t('shopNow')}</a></div></div></section>` : ''}
+  ${section(t('allProducts'), live, '#/shop', 'grid', 'all-products')}
   ${section(t('featuredT'), featured, '#/shop', 'rail')}
   ${section(t('suggestedT'), suggested, null, 'rail', 'alt')}
   <section class="sec"><div class="wrap"><div class="sec-h rv"><h2>${t('why')}</h2></div><div class="trust rv">${[['cash', 'w1'], ['phone', 'w2'], ['truck', 'w3'], ['shield', 'w4']].map(([i, k]) => `<div class="tr">${ico(i)}<div><b>${t(k)}</b><span>${t(k + 'd')}</span></div></div>`).join('')}</div></div></section>

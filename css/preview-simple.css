@@ -1,0 +1,86 @@
+/* MATJAR MRT — simple storefront preview */
+:root{
+ --bg:#101216;--bg2:#15181e;--surface:#1c2027;--surface2:#252a33;
+ --gold:#d9bd87;--gold2:#f0ddb2;--line:#303640;
+}
+body{
+ background:
+ radial-gradient(900px 520px at 88% -12%,rgba(217,189,135,.12),transparent 65%),
+ radial-gradient(700px 460px at -10% 38%,rgba(85,105,132,.10),transparent 68%),
+ var(--bg);
+}
+.hdr{background:rgba(16,18,22,.92);border-bottom-color:rgba(217,189,135,.12)}
+.hdr-in{min-height:64px}
+.brand{font-size:18px}
+.brand img{width:36px;height:36px}
+.hero{
+ background:
+ radial-gradient(680px 360px at 15% 5%,rgba(217,189,135,.14),transparent 70%),
+ radial-gradient(700px 420px at 90% 90%,rgba(75,95,125,.16),transparent 70%),
+ linear-gradient(135deg,#1a1e25,#111318 70%);
+ border-bottom:1px solid rgba(217,189,135,.13);
+}
+.hero-in{display:block;padding-block:46px 50px;max-width:900px;text-align:center}
+.hero-copy p{margin-inline:auto;max-width:650px}
+.hero-copy .cta{justify-content:center}
+.hero h1{font-size:clamp(30px,5vw,52px)}
+.stage{display:none}
+.eyebrow{background:rgba(217,189,135,.09)}
+.sec{padding-block:34px}
+.sec-h{margin-bottom:16px}
+.sec-h h1,.sec-h h2{font-size:clamp(21px,3vw,28px)}
+.cats{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}
+.cat{padding:17px 10px;border-radius:17px;background:linear-gradient(150deg,#222832,#181c23)}
+.cat svg{width:34px;height:34px}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.rail{grid-auto-columns:210px;gap:12px}
+.card{border-radius:17px;box-shadow:0 7px 20px rgba(0,0,0,.2)}
+.pic{aspect-ratio:4/4.5}
+.body{padding:10px 11px 12px;gap:5px}
+.body h3{font-size:14px;min-height:40px}
+.price b{font-size:16px}
+.row2 .btn{font-size:13px;min-height:40px}
+.promo-in{border-radius:22px;padding:38px 20px;background:radial-gradient(500px 260px at 15% 0,rgba(217,189,135,.2),transparent 65%),linear-gradient(140deg,#252b34,#15181e)}
+.trust{gap:10px}
+.tr{border-radius:16px}
+.footer{background:#11151b}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .wrap{width:calc(100% - 24px)}
+ .hdr-in{gap:4px;min-height:58px}
+ .brand{font-size:15px;gap:6px}
+ .brand img{width:32px;height:32px}
+ .ib{width:38px;height:40px}
+ .search{max-width:none}
+ .search input{height:40px;padding-inline-start:38px;font-size:14px}
+ .search>svg{inset-inline-start:10px;top:10px}
+ .nav{padding-bottom:7px}
+ .nav a{font-size:13px;padding:5px 11px}
+ .hero-in{padding-block:34px 36px}
+ .hero h1{font-size:31px}
+ .hero-copy p{font-size:15px;margin-block:12px 20px}
+ .cta{gap:8px}
+ .cta .btn{min-height:44px;padding-inline:17px;font-size:14px}
+ .sec{padding-block:26px}
+ .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .cat{padding:13px 6px;font-size:13px}
+ .cat svg{width:29px;height:29px}
+ .cat small{font-size:10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card{border-radius:14px}
+ .pic{aspect-ratio:1/1}
+ .body{padding:9px}
+ .body h3{font-size:13px;min-height:38px}
+ .price b{font-size:15px}
+ .price s{font-size:11px}
+ .row2{gap:5px}
+ .row2 .btn{min-height:38px;font-size:12px;border-radius:10px}
+ .row2 .btn.sq{width:38px}
+ .rail{grid-auto-columns: minmax(0, 46vw);gap:10px}
+ .promo{padding-block:18px}
+ .promo-in{padding:30px 16px}
+ .sec-h{align-items:center}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
