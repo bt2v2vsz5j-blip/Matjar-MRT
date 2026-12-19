@@ -388,3 +388,14 @@ body{background:#f4fbfa;color:#203b3a}
 .side .side-foot{background:#f8fcfb!important;border-top:1px solid #dcebe7!important}
 .side .side-foot .btn-line{background:#fff!important;color:#176b64!important;border-color:#c9dfd9!important}
 .scrim{background:rgba(14,29,27,.48)!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
+
+/* Keep the shared storefront neutral and inclusive; remove legacy rose accents */
+.market-hero-grid{background:linear-gradient(115deg,#eaf2f2 0%,#f3f1e9 58%,#e9eff2 100%)!important}
+.market-hero h1{color:#263c42!important}
+.market-hero h1 em,.market-eyebrow{color:#0f8f86!important}
+.market-hero p{color:#586a6b!important}
+.market-primary{background:#0f8f86!important;color:#fff!important}
+.market-secondary{background:#fff!important;color:#40565a!important;border:1px solid #d8e6e3!important}
+.hero-product{box-shadow:0 10px 25px rgba(36,75,70,.14)!important}
+.market-cat-photo .market-cat-shade{background:linear-gradient(transparent,rgba(25,43,42,.72))!important}
+.home-fav.on svg{fill:#0f9f98!important;stroke:#0f9f98!important}
