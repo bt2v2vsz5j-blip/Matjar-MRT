@@ -1,0 +1,99 @@
+/* Fresh, clear turquoise palette + product information hierarchy */
+:root{
+  --bg:#f4fbfa;--bg2:#eef8f6;--surface:#ffffff;--surface2:#e8f5f2;
+  --line:#dcece9;--line2:#bddbd5;--ink:#203b3a;--muted:#647b78;
+  --gold:#0f9f98;--gold2:#14b8a6;--gold-d:#0d817b;--on-gold:#ffffff;
+  --market-ink:#203b3a;--market-muted:#647b78;--market-bg:#f4fbfa;--market-line:#dcece9;
+  --market-accent:#0f9f98;color-scheme:light;
+}
+body{background:#f4fbfa;color:#203b3a}
+.hdr{background:rgba(255,255,255,.94);border-bottom-color:#dcece9}
+.search,.search input{background:#f1f9f7;border-color:#dcece9}
+.nav a{background:#eff8f6;color:#46615e}
+.nav a.on,.nav a.active,.nav a:hover{background:#d8f2ed;color:#087b73}
+.market-strip{background:#087f78;color:#fff}
+.market-strip i{background:#ffc98b}
+.market-hero-grid{background:linear-gradient(115deg,#dff7f2 0%,#f2fbf8 56%,#fff0df 100%)}
+.market-eyebrow,.home-discovery-title>span,.market-kicker{color:#0d8d84}
+.market-hero h1{color:#203b3a}
+.market-hero h1 em{color:#0b968d}
+.market-hero p{color:#55716d}
+.market-primary,.home-buy,.btn-gold{background:linear-gradient(135deg,#19b9aa,#0d9488);color:#fff}
+.market-primary:hover,.home-buy:hover,.btn-gold:hover{background:#087f78;color:#fff}
+.market-secondary{background:#fff;color:#315b57;border-color:#cce4df}
+.home-discovery{background:#fff}
+.home-category-link.blue,.home-category-section.blue{background:#e1f6f1}
+.home-category-link.sand,.home-category-section.sand{background:#fff1e3}
+.home-category-link.slate,.home-category-section.slate{background:#eaf3f8}
+.home-category-link{color:#244844}
+.home-category-link span,.home-category-heading>a{color:#398078}
+.home-category-link:hover{box-shadow:0 7px 20px rgba(15,130,120,.12)}
+.home-product{border-color:#e1eeeb;box-shadow:0 4px 14px rgba(26,85,78,.06)}
+.home-product-photo{background:#f1f8f6}
+.home-product-sale{background:#0f9f98}
+.home-product-price b,.price b,.pinfo .price b{color:#087f78}
+.home-product-stock{color:#16845d}
+.home-fav.on svg{fill:#0f9f98;stroke:#0f9f98}
+.market-benefits{background:#fff;border-color:#dcece9}
+.market-benefit-grid svg{color:#0f9f98}
+.btn-gold{border-color:#0f9f98;box-shadow:0 8px 20px rgba(15,159,152,.18)}
+.btn-line{background:#fff;border-color:#cfe3df;color:#315b57}
+.btn-line:hover{border-color:#0f9f98;color:#087f78}
+:focus-visible{outline-color:#0f9f98}
+.product .pp{align-items:start}
+.product .info{min-width:0;display:flex;flex-direction:column;gap:12px;align-self:start}
+.product .pinfo{
+  position:sticky;top:82px;z-index:5;align-self:start;
+  padding:15px 16px;margin:0;border:1px solid #dcece9;border-radius:16px;
+  background:rgba(255,255,255,.97);box-shadow:0 7px 22px rgba(24,91,83,.08);
+}
+.product .pinfo h1{color:#203b3a;font-size:clamp(19px,2.2vw,27px);margin:2px 0 7px}
+.product .pinfo .price{align-items:center;gap:7px 10px}
+.product .pinfo .price b{font-size:clamp(22px,2.5vw,29px);font-weight:950}
+.product .pinfo .stock{font-size:12px}
+.product .pinfo .desc{color:#607875}
+.product .pinfo .pbrand{color:#0d8d84}
+.product .sel{padding:12px 14px;border:1px solid #e0eeeb;border-radius:16px;background:#fff}
+.product .opt{margin-block:8px 14px}
+.product .opt>b{color:#294b47}
+.product .picked{color:#0d9488}
+.product .opts button{border-color:#cfe3df;background:#f8fcfb;color:#294b47}
+.product .opts button.on{background:#0f9f98;border-color:#0f9f98;color:#fff}
+.product .opts button:hover{border-color:#0f9f98}
+.product .opts button:focus-visible{outline-color:#0f9f98}
+.product .qty{border-color:#d7e9e5;background:#f5fbf9}
+.product .qty button:hover{background:#def3ee;color:#087f78}
+.product .buy{margin-top:0}
+.product .buy .btn-gold{background:linear-gradient(135deg,#19b9aa,#0d9488);color:#fff}
+.product .stock{color:#16845d}
+.product .stock.few{color:#c47b32}
+.product .stock.no{color:#c34e4e}
+@media(max-width:980px){
+  .product .pp{grid-template-columns:minmax(0,1.15fr) minmax(0,.95fr);gap:14px}
+}
+@media(max-width:760px){
+  .product .pp{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:10px}
+  .product .info{display:contents}
+  .product .gal{grid-column:1;grid-row:1 / span 2;min-width:0}
+  .product .info .pinfo{grid-column:2;grid-row:1;position:sticky;top:72px;padding:10px 9px;border-radius:12px}
+  .product .pinfo h1{font-size:15px;line-height:1.45}
+  .product .pinfo .price b{font-size:18px}
+  .product .pinfo .price s{font-size:11px}
+  .product .pinfo .stock{font-size:10px}
+  .product .pinfo .desc{font-size:10px;line-height:1.5}
+  .product .info .sel{grid-column:2;grid-row:2;padding:9px 8px;border-radius:12px}
+  .product .sel .opt{margin-block:0 11px}
+  .product .sel .opt>b{font-size:12px}
+  .product .opts.sizes button{min-width:34px;min-height:34px;padding:0 7px;font-size:12px}
+  .product .qrow .qty button{width:32px;height:32px}
+  .product .qrow .qty span{min-width:24px}
+  .product .info .buy{grid-column:1/-1;grid-row:3;position:sticky;bottom:var(--tab);z-index:30;margin:0;padding:9px 0 7px;background:linear-gradient(transparent,#f4fbfa 24%)}
+  .product .info .buy .btn{min-height:44px}
+}
+@media(max-width:390px){
+  .product .pp{grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:8px}
+  .product .info .pinfo{padding:8px 7px}
+  .product .pinfo h1{font-size:13px}
+  .product .pinfo .price b{font-size:16px}
+  .product .info .sel{padding:8px 6px}
+}
