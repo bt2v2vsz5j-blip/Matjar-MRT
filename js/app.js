@@ -666,6 +666,21 @@ document.addEventListener('click', (e) => {
     if (a === 'padd') addToCart(id, sel, qty); else openCheckout([{ pid: id, qty, size: sel.size || '', color: sel.color || '' }]);
   }
 });
+function showThumb(button) {
+  const gallery = button.closest('.gal');
+  if (!gallery) return;
+  const main = gallery.querySelector('.main');
+  const image = main?.querySelector('.zb img');
+  const url = button.dataset.u;
+  if (!main || !image || !url) return;
+  image.src = url;
+  main.dataset.u = url;
+  gallery.querySelectorAll('.thumbs button').forEach(item => {
+    const active = item === button;
+    item.classList.toggle('on', active);
+    item.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
 const pick = (b, silent) => {
   const g = b.parentElement;
   g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
