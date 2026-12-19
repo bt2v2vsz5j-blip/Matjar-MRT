@@ -56,7 +56,7 @@ async function noAccess() {
 }
 
 /* ---------- shell ---------- */
-const NAV = [['dash', 'الرئيسية'], ['orders', 'الطلبات'], ['products', 'المنتجات'], ['cats', 'التصنيفات'], ['customers', 'العملاء'], ['zones', 'التوصيل', 1], ['discounts', 'الخصومات', 1], ['settings', 'الإعدادات', 1]];
+const NAV = [['dash', 'الرئيسية'], ['orders', 'الطلبات'], ['products', 'المنتجات'], ['visitors', 'الزائرون', 1], ['cats', 'التصنيفات'], ['customers', 'العملاء'], ['zones', 'التوصيل', 1], ['discounts', 'الخصومات', 1], ['settings', 'الإعدادات', 1]];
 function shell() {
   const owner = A.me.role === 'owner';
   $('#root').innerHTML = `<div class="app"><aside class="side" id="side"><div class="lg"><img src="../assets/logo.svg" alt=""><span>Matjar-MRT</span></div>
@@ -70,7 +70,7 @@ function shell() {
 function go(v) {
   A.view = v; document.querySelectorAll('.side [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('#vt').textContent = (NAV.find(n => n[0] === v) || [])[1]; $('#va').innerHTML = ''; $('#vc').innerHTML = '<div class="panel">جارٍ التحميل...</div>';
-  ({ dash, orders, products, cats, customers, zones, discounts, settings })[v]().catch(e => { $('#vc').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; });
+  ({ dash, orders, products, visitors, cats, customers, zones, discounts, settings })[v]().catch(e => { $('#vc').innerHTML = `<div class="err">${esc(errMsg(e))}</div>`; });
 }
 function subscribe() {
   sb.channel('orders-rt').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (p) => {
@@ -139,19 +139,114 @@ async function products() {
   const { data, error } = await sb.from('products').select('*, product_images(id,url,sort_order)').order('created_at', { ascending: false }); if (error) throw error;
   A.brands = [...new Set(data.map(p => p.options?.brand).filter(Boolean))];
   $('#va').innerHTML = `<button class="btn gold" id="np">+ منتج جديد</button> <button class="btn line sm" id="dd">حذف التجريبية</button>`;
-  $('#vc').innerHTML = `<div class="panel"><input class="fld" id="ps" placeholder="بحث..." style="margin-bottom:10px"><table><tr><th></th><th>المنتج</th><th>التصنيف</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th></th></tr><tbody id="pt"></tbody></table></div>`;
-  const draw = () => { const q = $('#ps').value.toLowerCase(); $('#pt').innerHTML = data.filter(p => (p.name_ar + ' ' + (p.options?.brand || '')).toLowerCase().includes(q)).map(p => { const im = (p.product_images || []).sort((a, b) => a.sort_order - b.sort_order)[0];
-    return `<tr><td>${im ? `<img src="${esc(im.url)}" width="40" height="40" style="border-radius:8px;object-fit:cover" alt="">` : ''}</td><td><b>${esc(p.name_ar)}</b>${p.options?.brand ? ` <small class="pill">${esc(p.options.brand)}</small>` : ''}${p.is_demo ? ' <span class="pill">تجريبي</span>' : ''}</td><td>${esc((A.cats.find(c => c.id === p.category_id) || {}).name_ar || '—')}</td>
-    <td>${money(p.sale_price ?? p.price)}${p.sale_price ? ` <s>${money(p.price)}</s>` : ''}</td><td>${p.stock <= 0 ? '<span class="pill s-cancelled">نفد</span>' : p.stock <= p.low_stock_threshold ? `<span class="pill s-new">${p.stock}</span>` : p.stock}</td>
-    <td><button class="pill ${p.is_active ? 's-completed' : ''}" data-tg="${p.id}">${p.is_active ? 'معروض' : 'موقوف'}</button></td><td><button class="btn line sm" data-ed="${p.id}">تعديل</button> <button class="btn red sm" data-del="${p.id}">حذف</button></td></tr>`; }).join(''); };
+  $('#vc').innerHTML = `<div class="panel"><input class="fld" id="ps" placeholder="ابحث عن منتج أو ماركة..." style="margin-bottom:12px"><div class="product-list" id="pt"></div></div>`;
+  const draw = () => {
+    const q = $('#ps').value.trim().toLowerCase();
+    const list = data.filter(p => (p.name_ar + ' ' + (p.options?.brand || '')).toLowerCase().includes(q));
+    $('#pt').innerHTML = list.map(p => {
+      const im = (p.product_images || []).slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
+      return `<article class="product-row" data-product-row="${p.id}">
+        <div class="product-row-main">
+          <a class="product-row-photo" href="../#/product/${p.id}" target="_blank" rel="noopener" aria-label="عرض المنتج">${im ? `<img src="${esc(im.url)}" alt="">` : '<span>صورة</span>'}</a>
+          <div class="product-row-info"><b>${esc(p.name_ar)}</b><small>${esc((A.cats.find(x=>x.id===p.category_id)||{}).name_ar||'بلا تصنيف')} · ${money(p.sale_price ?? p.price)}</small><small>المخزون: ${p.stock} · ${p.is_active?'معروض':'موقوف'} ${p.is_demo?'· تجريبي':''}</small></div>
+          <button class="product-row-expand" type="button" data-reveal="${p.id}" aria-label="إظهار الإجراءات">⋯</button>
+        </div>
+        <div class="product-row-actions">
+          <a class="btn line sm" href="../#/product/${p.id}" target="_blank" rel="noopener">عرض كما يراه الزائر</a>
+          <button class="btn gold sm" data-ed="${p.id}">تعديل</button>
+          <button class="btn line sm" data-tg="${p.id}">${p.is_active?'إخفاء':'عرض'}</button>
+          <button class="btn red sm" data-del="${p.id}">حذف</button>
+        </div>
+      </article>`;
+    }).join('') || '<p class="muted">لا توجد منتجات مطابقة.</p>';
+  };
   draw(); $('#ps').oninput = draw; $('#np').onclick = () => productForm(null);
   $('#dd').onclick = async () => { if (!confirm('حذف كل المنتجات التجريبية؟')) return; const { error } = await sb.from('products').delete().eq('is_demo', true); if (error) return toast(errMsg(error), true); toast('تم الحذف'); products(); };
+  let startX=0,startY=0;
+  $('#pt').addEventListener('touchstart',e=>{const row=e.target.closest('.product-row');if(!row)return;startX=e.touches[0].clientX;startY=e.touches[0].clientY;},{passive:true});
+  $('#pt').addEventListener('touchend',e=>{const row=e.target.closest('.product-row');if(!row)return;const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.25){row.classList.toggle('revealed',dx>0);row.querySelector('.product-row-expand')?.setAttribute('aria-expanded',dx>0?'true':'false');}},{passive:true});
   $('#vc').onclick = async (e) => {
-    const ed = e.target.closest('[data-ed]'), del = e.target.closest('[data-del]'), tg = e.target.closest('[data-tg]');
-    if (ed) productForm(data.find(p => p.id === ed.dataset.ed));
-    if (tg) { const p = data.find(x => x.id === tg.dataset.tg); const { error } = await sb.from('products').update({ is_active: !p.is_active }).eq('id', p.id); if (error) return toast(errMsg(error), true); products(); }
-    if (del && confirm('حذف المنتج نهائياً؟ (الأفضل إيقافه بدلاً من الحذف)')) { const { error } = await sb.from('products').delete().eq('id', del.dataset.del); if (error) return toast(errMsg(error), true); toast('تم الحذف'); products(); }
+    const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]'),tg=e.target.closest('[data-tg]'),rv=e.target.closest('[data-reveal]');
+    if(rv){const row=rv.closest('.product-row');row.classList.toggle('revealed');rv.setAttribute('aria-expanded',row.classList.contains('revealed')?'true':'false');}
+    if(ed) productForm(data.find(p=>p.id===ed.dataset.ed));
+    if(tg){const p=data.find(x=>x.id===tg.dataset.tg);const {error}=await sb.from('products').update({is_active:!p.is_active}).eq('id',p.id);if(error)return toast(errMsg(error),true);toast(p.is_active?'تم إخفاء المنتج':'تم عرض المنتج');products();}
+    if(del&&confirm('حذف المنتج نهائياً؟')){const {error}=await sb.from('products').delete().eq('id',del.dataset.del);if(error)return toast(errMsg(error),true);toast('تم الحذف');products();}
   };
+}
+
+/* ---------- visitor analytics (owner only) ---------- */
+async function visitors() {
+  if (A.me?.role !== 'owner') throw new Error('هذه الصفحة متاحة لمالك المتجر فقط');
+  let period='today',filter='all',offset=0;
+  $('#va').innerHTML=`<div class="visitor-toolbar"><label>الفترة <select class="fld" id="vPeriod"><option value="today">اليوم</option><option value="yesterday">أمس</option><option value="7d">آخر 7 أيام</option><option value="30d">آخر 30 يوماً</option></select></label><button class="btn line sm" id="vRefresh">تحديث</button></div>`;
+  $('#vc').innerHTML='<div class="panel">جارٍ تحميل بيانات الزائرين...</div>';
+  const duration=s=>{s=Math.max(0,Number(s||0));return s<60?s+' ثانية':Math.floor(s/60)+' د '+(s%60)+' ث';};
+  const labels={home:'الرئيسية',shop:'المتجر',product:'صفحة منتج',favorites:'المفضلة',track:'تتبع الطلب',order:'الطلب',policies:'السياسات',account:'الحساب',contact:'التواصل'};
+  const load=async()=>{
+    $('#vc').innerHTML='<div class="panel">جارٍ تحديث بيانات الزائرين...</div>';
+    const {data,error}=await sb.rpc('owner_visitor_overview',{p_period:period,p_filter:filter,p_limit:30,p_offset:offset});
+    if(error)throw error;
+    const s=data?.summary||{},chart=data?.chart||{},visits=data?.visits||[],top=data?.top_products||[];
+    $('#vc').innerHTML=`
+      <div class="stats visitor-stats">
+        <div class="stat hl"><b>${Number(s.now_count||0)}</b><span>يتصفحون الآن</span></div>
+        <div class="stat"><b>${Number(s.total_sessions||0)}</b><span>الزيارات</span></div>
+        <div class="stat"><b>${Number(s.unique_visitors||0)}</b><span>زائرون مميزون</span></div>
+        <div class="stat"><b>${Number(s.cart_sessions||0)}</b><span>أضافوا للسلة</span></div>
+        <div class="stat"><b>${Number(s.ordered_sessions||0)}</b><span>أكملوا طلباً</span></div>
+        <div class="stat"><b>${Number(s.conversion_rate||0)}%</b><span>معدل التفاعل</span></div>
+        <div class="stat"><b>${duration(s.avg_seconds)}</b><span>متوسط مدة الزيارة</span></div>
+      </div>
+      <div class="panel"><h3>${esc(chart.title||'حركة الزائرين')}</h3><div class="visitor-chart">${(chart.buckets||[]).map(b=>`<div class="visitor-bar"><b>${Number(b.value||0)}</b><i style="height:${Math.max(3,Number(b.value||0)/Math.max(1,...(chart.buckets||[]).map(x=>Number(x.value||0)))*100)}%"></i><small>${esc(b.label)}</small></div>`).join('')}</div><p class="muted">أعلى فترة: ${esc(chart.peak_label||'—')} · ${Number(chart.peak_value||0)} زيارة</p></div>
+      <div class="panel"><h3>المنتجات الأكثر مشاهدة</h3>${top.length?top.map(p=>`<div class="visitor-top"><span>${esc(p.name_ar)}</span><b>${Number(p.views||0)} مشاهدة</b></div>`).join(''):'<p class="muted">لا توجد مشاهدات منتجات في هذه الفترة.</p>'}</div>
+      <div class="panel">
+        <div class="visitor-list-head"><h3>سجل الزيارات</h3><div class="tabs" id="vFilters">${[['all','الكل'],['now','يتصفحون الآن'],['cart','أضافوا للسلة'],['ordered','طلبوا']].map(([v,l])=>`<button data-vfilter="${v}" class="${filter===v?'on':''}">${l}</button>`).join('')}</div></div>
+        <div class="visitor-table-wrap"><table><tr><th>بداية الزيارة</th><th>الجهاز</th><th>الصفحة الأولى</th><th>الصفحات</th><th>المدة</th><th>التفاعل</th><th>المصدر</th></tr>
+        ${visits.map(v=>`<tr><td>${dt(v.started_at)}${v.is_now?'<span class="live-dot">نشط</span>':''}</td><td>${({mobile:'هاتف',tablet:'لوحي',desktop:'حاسوب'})[v.device_type]||'غير معروف'}</td><td>${esc(labels[v.entry_path]||v.entry_path||'—')}</td><td>${Number(v.page_views||0)}</td><td>${duration(v.active_seconds)}</td><td>${v.ordered?'طلب':''}${v.added_to_cart?' · سلة':''}${!v.ordered&&!v.added_to_cart?'—':''}</td><td>${esc(v.utm_source||v.referrer_host||'مباشر')}</td></tr>`).join('')||'<tr><td colspan="7">لا توجد زيارات ضمن هذا الاختيار.</td></tr>'}
+        </table></div>
+        <div class="visitor-pager"><span>${Number(data?.total_filtered||0)} زيارة</span><button class="btn line sm" id="vPrev" ${offset<=0?'disabled':''}>السابق</button><button class="btn line sm" id="vNext" ${offset+visits.length>=Number(data?.total_filtered||0)?'disabled':''}>التالي</button></div>
+      </div>`;
+    $('#vFilters').onclick=e=>{const b=e.target.closest('[data-vfilter]');if(!b)return;filter=b.dataset.vfilter;offset=0;load().catch(err=>toast(errMsg(err),true));};
+    $('#vPrev').onclick=()=>{offset=Math.max(0,offset-30);load().catch(err=>toast(errMsg(err),true));};
+    $('#vNext').onclick=()=>{offset+=30;load().catch(err=>toast(errMsg(err),true));};
+  };
+  $('#vPeriod').onchange=e=>{period=e.target.value;offset=0;load().catch(err=>toast(errMsg(err),true));};
+  $('#vRefresh').onclick=()=>load().catch(err=>toast(errMsg(err),true));
+  await load();
+}
+
+function detectImageColor(file) {
+  return new Promise(resolve=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      try{
+        const canvas=document.createElement('canvas');canvas.width=72;canvas.height=72;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        const side=Math.min(img.naturalWidth,img.naturalHeight),sx=(img.naturalWidth-side)/2,sy=(img.naturalHeight-side)/2;
+        ctx.drawImage(img,sx,sy,side,side,0,0,72,72);
+        const px=ctx.getImageData(5,5,62,62).data,bins=new Map();let total=0,white=0;
+        for(let i=0;i<px.length;i+=4){const r=px[i],g=px[i+1],b=px[i+2],a=px[i+3];if(a<150)continue;const max=Math.max(r,g,b),min=Math.min(r,g,b);if(max>242&&max-min<22){white++;continue;}const key=[Math.round(r/28),Math.round(g/28),Math.round(b/28)].join(',');const item=bins.get(key)||{n:0,r:0,g:0,b:0};item.n++;item.r+=r;item.g+=g;item.b+=b;bins.set(key,item);total++;}
+        if(!total){resolve('أبيض');URL.revokeObjectURL(url);return;}
+        const best=[...bins.values()].sort((a,b)=>b.n-a.n)[0],r=best.r/best.n,g=best.g/best.n,b=best.b/best.n;
+        const mx=Math.max(r,g,b)/255,mn=Math.min(r,g,b)/255,delta=mx-mn,l=(mx+mn)/2,s=delta===0?0:delta/(1-Math.abs(2*l-1));
+        let h=0;if(delta){if(mx===r/255)h=60*(((g-b)/255/delta)%6);else if(mx===g/255)h=60*((b-r)/255/delta+2);else h=60*((r-g)/255/delta+4);if(h<0)h+=360;}
+        let name;
+        if(s<.16)name=l<.16?'أسود':l>.91?'أبيض':l>.68?'رمادي فاتح':l<.34?'رمادي غامق':'رمادي';
+        else if(h<15||h>=345)name=l<.34?'عنابي':'أحمر';
+        else if(h<38)name=l<.42?'بني':'برتقالي';
+        else if(h<58)name=l>.68?'أصفر فاتح':s<.42?'بيج':l<.72?'ذهبي':'أصفر';
+        else if(h<82)name='أصفر';
+        else if(h<155)name=s<.42?'زيتي':'أخضر';
+        else if(h<190)name='تركواز';
+        else if(h<250)name=l<.3?'كحلي':l>.7?'سماوي':'أزرق';
+        else if(h<300)name='بنفسجي';
+        else if(h<345)name=l>.72?'وردي فاتح':'وردي';
+        if(white>total*.9&&l>.72)name='أبيض';
+        resolve(name||'متعدد الألوان');
+      }catch{resolve('');}finally{URL.revokeObjectURL(url);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);resolve('');};img.src=url;
+  });
 }
 function productForm(p) {
   const imgs = p ? (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order) : [];
@@ -175,7 +270,7 @@ function productForm(p) {
   <label>المقاسات (مفصولة بفاصلة)<input class="fld" name="sizes" value="${esc((p?.options?.sizes || []).join(','))}"></label><label>الألوان (مفصولة بفاصلة)<input class="fld" name="colors" value="${esc((p?.options?.colors || []).join(','))}"></label>
   <label>حد تنبيه المخزون<input class="fld" name="low_stock_threshold" type="number" min="0" value="${p?.low_stock_threshold ?? 5}"></label></div>
   <div class="chk"><label><input type="checkbox" name="is_active" ${!p || p.is_active ? 'checked' : ''}> معروض للبيع</label><label><input type="checkbox" name="is_featured" ${p?.is_featured ? 'checked' : ''}> مميز</label><label><input type="checkbox" name="is_bestseller" ${p?.is_bestseller ? 'checked' : ''}> الأكثر مبيعاً</label></div>
-  <label>الصور (يمكن اختيار عدة صور)<input class="fld" type="file" id="pfiles" accept="image/*" multiple style="padding-top:9px"></label><p class="muted">اربط كل صورة باللون المطابق لها؛ عند اختيار اللون في المتجر ستظهر صوره فقط.</p><div class="imgs" id="pim">${imgs.map(i => imageRow(i.url, i.id, savedColor(i.url))).join('')}</div>
+  <label>الصور (يمكن اختيار عدة صور)<input class="fld" type="file" id="pfiles" accept="image/*" multiple style="padding-top:9px"></label><p class="muted">يتعرّف المتجر تلقائياً على اللون الغالب في كل صورة ويربطها به. راجع النتيجة وصحّحها عند الحاجة.</p><div class="imgs" id="pim">${imgs.map(i => imageRow(i.url, i.id, savedColor(i.url))).join('')}</div>
   <div id="pe"></div><button class="btn gold" id="psv">حفظ</button></form>`);
   $('#pf [name="colors"]').addEventListener('input', () => {
     const choices = colorsNow();
@@ -185,9 +280,17 @@ function productForm(p) {
       if (choices.includes(current)) sel.value = current;
     });
   });
-  $('#pfiles').addEventListener('change', () => {
+  $('#pfiles').addEventListener('change', async () => {
     $('#pim').querySelectorAll('[data-file-index]').forEach(el => el.remove());
-    [...$('#pfiles').files].forEach((file, i) => $('#pim').insertAdjacentHTML('beforeend', imageRow(URL.createObjectURL(file), null, '', i)));
+    const files=[...$('#pfiles').files],detected=await Promise.all(files.map(detectImageColor));
+    const field=$('#pf [name="colors"]'),existing=colorsNow(),resolved=detected.map(name=>{
+      if(!name)return '';
+      return existing.find(c=>norm(c)===norm(name)||norm(c).includes(norm(name))||norm(name).includes(norm(c)))||name;
+    });
+    const merged=[...existing];resolved.forEach(name=>{if(name&&!merged.some(c=>norm(c)===norm(name)))merged.push(name);});
+    field.value=merged.join(',');field.dispatchEvent(new Event('input',{bubbles:true}));
+    files.forEach((file,i)=>$('#pim').insertAdjacentHTML('beforeend',imageRow(URL.createObjectURL(file),null,resolved[i],i)));
+    const info=document.createElement('p');info.className='auto-color-note';info.textContent='تم التعرّف المبدئي على ألوان الصور وربطها تلقائياً. راجع أسماء الألوان قبل الحفظ، ويمكنك تعديل أي ربط.';$('#pim').after(info);
   });
   $('#modal').onclick = async (e) => { if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
     const di = e.target.closest('[data-di]'); if (di) { const { error } = await sb.from('product_images').delete().eq('id', di.dataset.di); if (error) return toast(errMsg(error), true); di.parentElement.remove(); } };
