@@ -60,12 +60,14 @@ async function noAccess() {
 const NAV = [['dash', 'الرئيسية'], ['orders', 'الطلبات'], ['products', 'المنتجات'], ['visitors', 'الزائرون', 1], ['cats', 'التصنيفات'], ['customers', 'العملاء'], ['zones', 'التوصيل', 1], ['discounts', 'الخصومات', 1], ['settings', 'الإعدادات', 1]];
 function shell() {
   const owner = A.me.role === 'owner';
-  $('#root').innerHTML = `<div class="app"><aside class="side" id="side"><div class="lg"><img src="../assets/logo.svg" alt=""><span>Matjar-MRT</span></div>
+  $('#root').innerHTML = `<div class="app"><div class="admin-scrim" id="adminScrim"></div><aside class="side" id="side"><div class="lg"><img src="../assets/logo.svg" alt=""><span>Matjar-MRT</span></div>
   ${NAV.filter(n => owner || !n[2]).map(([k, l]) => `<button data-v="${k}">${l}${k === 'orders' ? '<span class="bdg" id="nb" hidden>0</span>' : ''}</button>`).join('')}
   <div class="sp"></div><a class="btn line sm" href="../" target="_blank" style="color:#fff;background:#23262b;border:0">عرض المتجر</a><button id="so">تسجيل الخروج</button></aside>
   <main class="main"><div class="top"><button class="btn sm menu" id="mn">☰</button><h2 id="vt"></h2><div id="va"></div></div><div id="vc"></div></main></div>`;
-  $('#side').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { go(b.dataset.v); $('#side').classList.remove('open'); } });
-  $('#mn').onclick = () => $('#side').classList.toggle('open');
+  const closeAdminMenu=()=>{ $('#side').classList.remove('open'); $('#adminScrim').classList.remove('open'); };
+  $('#side').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { go(b.dataset.v); closeAdminMenu(); } });
+  $('#adminScrim').onclick=closeAdminMenu;
+  $('#mn').onclick = () => { $('#side').classList.toggle('open'); $('#adminScrim').classList.toggle('open',$('#side').classList.contains('open')); };
   $('#so').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 }
 function go(v) {
