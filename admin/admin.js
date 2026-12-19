@@ -4,6 +4,7 @@ const { SUPABASE_URL, SUPABASE_KEY } = window.MRT_CONFIG;
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + (A.cur || 'أوقية');
 const dt = (s) => new Date(s).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short', numberingSystem: 'latn' });
 const ST = { new: 'جديد', processing: 'قيد التجهيز', shipped: 'في الطريق', completed: 'مكتمل', cancelled: 'ملغى' };
@@ -285,7 +286,7 @@ function productForm(p) {
     const files=[...$('#pfiles').files],detected=await Promise.all(files.map(detectImageColor));
     const field=$('#pf [name="colors"]'),existing=colorsNow(),resolved=detected.map(name=>{
       if(!name)return '';
-      return existing.find(c=>norm(c)===norm(name)||norm(c).includes(norm(name))||norm(name).includes(norm(c)))||name;
+      return existing.find(c=>norm(c)===norm(name))||name;
     });
     const merged=[...existing];resolved.forEach(name=>{if(name&&!merged.some(c=>norm(c)===norm(name)))merged.push(name);});
     field.value=merged.join(',');field.dispatchEvent(new Event('input',{bubbles:true}));
