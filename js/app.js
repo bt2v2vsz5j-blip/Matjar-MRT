@@ -49,6 +49,44 @@ Object.assign(T.fr, { allProducts: 'Tous les produits', catsNav: 'Catégories', 
 Object.assign(T.ar, { renderErrorTitle:'تعذّر عرض المتجر', renderErrorBody:'حدث خطأ أثناء تجهيز الصفحة. أعد المحاولة.', technicalDetails:'تفاصيل تقنية', browseProducts:'تصفّح المنتجات', categoryBrowse:'تصفّح القسم', productCount:'{n} منتج', stripCod:'الدفع عند الاستلام', stripFast:'طلب سريع', stripAll:'منتجات متنوعة للجميع', heroEyebrow:'MATJAR MRT • وجهتك للتسوق', heroTitle:'كل ما تبحث عنه', heroTitle2:'في مكان واحد', heroText:'اكتشف تشكيلة متنوعة من الملابس والعطور ومستحضرات التجميل والإكسسوارات والمزيد.', discoverOffers:'اكتشف العروض', shopEasy:'تسوّق بسهولة', browseCategories:'تصفّح الأقسام', featuredChoices:'اختيارات بأسعار مميزة', storeOffers:'عروض المتجر', allOffers:'كل العروض', benefitPay:'الدفع عند الاستلام', benefitPayDesc:'ادفع بعد وصول طلبك', benefitDelivery:'توصيل واضح', benefitDeliveryDesc:'التكلفة قبل التأكيد', benefitFast:'طلب سريع', benefitFastDesc:'دون إنشاء حساب', benefitPhone:'تأكيد هاتفي', benefitPhoneDesc:'نتواصل معك لتأكيد الطلب', save:'وفّر' });
 Object.assign(T.fr, { renderErrorTitle:'Impossible d’afficher la boutique', renderErrorBody:'Une erreur est survenue pendant le chargement. Réessayez.', technicalDetails:'Détails techniques', browseProducts:'Parcourir les produits', categoryBrowse:'Voir la catégorie', productCount:'{n} produit(s)', stripCod:'Paiement à la livraison', stripFast:'Commande rapide', stripAll:'Un choix varié pour tous', heroEyebrow:'MATJAR MRT • Votre destination shopping', heroTitle:'Tout ce que vous cherchez', heroTitle2:'au même endroit', heroText:'Découvrez une sélection de vêtements, parfums, cosmétiques, accessoires et bien plus.', discoverOffers:'Découvrir les offres', shopEasy:'Achetez facilement', browseCategories:'Parcourir les catégories', featuredChoices:'Nos sélections à prix avantageux', storeOffers:'Offres de la boutique', allOffers:'Toutes les offres', benefitPay:'Paiement à la livraison', benefitPayDesc:'Payez à la réception', benefitDelivery:'Livraison transparente', benefitDeliveryDesc:'Frais affichés avant validation', benefitFast:'Commande rapide', benefitFastDesc:'Sans créer de compte', benefitPhone:'Confirmation par téléphone', benefitPhoneDesc:'Nous vous appelons pour confirmer', save:'Économisez' });
 const S = { lang: store.get('lang', 'ar'), settings: {}, zones: [], cats: [], products: [], cart: store.get('cart', []), favs: new Set(store.get('favs', [])), ready: false };
+/* ---------- privacy-conscious visitor analytics ---------- */
+let visitorSession = null, visitorLastBeat = Date.now();
+const visitorUuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+function getVisitorId(){let id=store.get('mrt_visitor_id','');if(!/^[0-9a-f-]{36}$/i.test(id)){id=visitorUuid();store.set('mrt_visitor_id',id);}return id;}
+function readVisitorSession(){try{const s=JSON.parse(sessionStorage.getItem('mrt_visitor_session')||'null');if(s?.session_id&&s?.session_secret&&Date.now()-Number(s.created_at||0)<12*60*60*1000)return s;}catch{}return null;}
+function saveVisitorSession(s){visitorSession=s;visitorLastBeat=Date.now();try{sessionStorage.setItem('mrt_visitor_session',JSON.stringify({...s,created_at:s.created_at||Date.now()}));}catch{}}
+async function ensureVisitorSession(pathType='home'){
+  if(visitorSession)return visitorSession;
+  visitorSession=readVisitorSession();if(visitorSession)return visitorSession;
+  try{
+    let host=null;try{host=document.referrer?new URL(document.referrer).hostname:null;}catch{}
+    const qs=new URLSearchParams(location.search),width=Math.min(screen.width||innerWidth,innerWidth);
+    const device=width<700?'mobile':width<1100?'tablet':'desktop';
+    const {data,error}=await sb.rpc('track_session_start',{p_visitor_id:getVisitorId(),p_entry_path:pathType,p_referrer_host:host,p_utm_source:qs.get('utm_source'),p_utm_medium:qs.get('utm_medium'),p_utm_campaign:qs.get('utm_campaign'),p_device_type:device});
+    if(error||!data?.ok)return null;
+    const s={session_id:data.session_id,session_secret:data.session_secret,created_at:Date.now()};saveVisitorSession(s);return s;
+  }catch{return null;}
+}
+async function visitorPage(pathType,productId=null,categorySlug=null){
+  const s=await ensureVisitorSession(pathType);if(!s)return;
+  visitorLastBeat=Date.now();
+  sb.rpc('track_page_view',{p_session_id:s.session_id,p_secret:s.session_secret,p_path_type:pathType,p_product_id:productId,p_category_slug:categorySlug}).then(()=>{}).catch(()=>{});
+}
+function visitorEvent(event){
+  ensureVisitorSession().then(s=>{if(s)sb.rpc('track_session_event',{p_session_id:s.session_id,p_secret:s.session_secret,p_event:event}).then(()=>{}).catch(()=>{});});
+}
+setInterval(()=>{
+  if(document.visibilityState!=='visible')return;
+  const s=visitorSession||readVisitorSession();if(!s)return;
+  const now=Date.now(),delta=Math.min(20,Math.max(0,Math.round((now-visitorLastBeat)/1000)));visitorLastBeat=now;
+  if(delta)sb.rpc('track_session_heartbeat',{p_session_id:s.session_id,p_secret:s.session_secret,p_active_delta:delta}).then(()=>{}).catch(()=>{});
+},15000);
+addEventListener('pagehide',()=>{
+  const s=visitorSession||readVisitorSession();if(!s)return;
+  const delta=Math.min(20,Math.max(0,Math.round((Date.now()-visitorLastBeat)/1000)));
+  sb.rpc('track_session_end',{p_session_id:s.session_id,p_secret:s.session_secret,p_active_delta:delta}).then(()=>{}).catch(()=>{});
+  try{sessionStorage.removeItem('mrt_visitor_session');}catch{}
+});
 const t = (k, v) => { let s = (T[S.lang][k] ?? T.ar[k] ?? k); if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
 const nm = (o, f = 'name') => (S.lang === 'fr' && o[f + '_fr']) ? o[f + '_fr'] : o[f + '_ar'];
 const cur = () => (S.lang === 'fr' ? (S.settings.store?.currency_fr || 'MRU') : (S.settings.store?.currency_ar || 'أوقية'));
@@ -175,7 +213,7 @@ function addToCart(pid, opt = {}, qty = 1) {
   if (hasOpts(p) && ((p.options.sizes?.length && !opt.size) || (p.options.colors?.length && !opt.color))) { location.hash = '#/product/' + pid; toast(t('pickOpt'), true); return; }
   const l = { pid, qty, size: opt.size || '', color: opt.color || '' }, ex = S.cart.find(x => lineKey(x) === lineKey(l));
   if (ex) ex.qty = Math.min(ex.qty + qty, p.stock, 99); else S.cart.push({ ...l, qty: Math.min(qty, p.stock) });
-  saveCart(); bump($('#cartBtn')); toast(t('added'));
+  saveCart(); visitorEvent('added_to_cart'); bump($('#cartBtn')); toast(t('added'));
 }
 const cartLines = (lines) => lines.map(l => ({ ...l, p: pById(l.pid) })).filter(l => l.p);
 const linesSub = (lines) => cartLines(lines).reduce((a, l) => a + unit(l.p) * l.qty, 0);
@@ -311,6 +349,7 @@ async function submitOrder(e) {
   });
   btn.disabled = false; btn.textContent = t('confirm');
   if (error) { err.innerHTML = `<div class="err">${esc(error.message.includes('Failed to fetch') ? t('offline') : error.message)}</div>`; return; }
+  visitorEvent('ordered');
   store.set('cust', { name, phone });
   if (CK.lines === S.cart) { S.cart = []; saveCart(); }
   const orderItems = CK.lines.map(l => { const p = pById(l.pid); return { name: p ? nm(p) : l.pid, qty: l.qty, size: l.size || '', color: l.color || '', unit_price: p ? unit(p) : 0 }; });
@@ -586,6 +625,8 @@ async function route() {
       if (seq !== routeSeq) return;
       renderChrome();
     }
+    const visitPath = !seg[0] ? 'home' : ({shop:'shop',product:'product',favorites:'favorites',track:'track',order:'order',policies:'policies',account:'account',contact:'contact'})[seg[0]] || 'home';
+    void visitorPage(visitPath, seg[0] === 'product' ? seg[1] : null, seg[0] === 'shop' ? q.get('cat') : null);
     let html;
     switch (seg[0]) {
       case undefined: html = views.home(); break; case 'shop': html = views.shop(q); break; case 'product': html = views.product(seg[1]); break;
