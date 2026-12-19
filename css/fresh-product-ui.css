@@ -97,3 +97,73 @@ body{background:#f4fbfa;color:#203b3a}
   .product .pinfo .price b{font-size:16px}
   .product .info .sel{padding:8px 6px}
 }
+
+/* Natural product browsing: the image, title, price and choices move together */
+.product .pinfo{position:static;top:auto;z-index:auto;align-self:stretch;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.product .info{position:static;display:flex;flex-direction:column;gap:14px;align-self:stretch}
+.product .sel{position:static}
+.product .info .buy{position:static;bottom:auto;z-index:auto;margin:0;padding:0;background:transparent}
+.product .pp{align-items:start}
+.product .gal{position:static;align-self:start}
+.product .gal .main{background:rgba(255,255,255,.78)}
+.product .thumbs button{opacity:.82}
+.product .thumbs button.on{opacity:1}
+.product .pinfo .price{display:flex;align-items:center;flex-wrap:wrap}
+.product .pinfo .price b{color:#087f78}
+.product .sel .opt{position:static}
+.product .qrow{margin-top:14px}
+.product .buy{display:flex;gap:9px;align-items:stretch}
+.product .buy .btn{min-width:0;flex:1}
+.product .buy .btn.sq{flex:0 0 48px}
+@media(max-width:760px){
+  .product .pp{display:flex;flex-direction:column;gap:14px}
+  .product .gal{width:100%;order:0}
+  .product .gal .main{width:100%;aspect-ratio:1/1;max-height:none}
+  .product .thumbs{width:100%;padding:5px 2px}
+  .product .info{width:100%;display:flex;flex-direction:column;gap:11px;order:1}
+  .product .info .pinfo{position:static;top:auto;grid-column:auto;grid-row:auto;width:100%;padding:14px 15px;border-radius:14px}
+  .product .pinfo h1{font-size:19px;line-height:1.45}
+  .product .pinfo .price b{font-size:23px}
+  .product .pinfo .stock{font-size:12px}
+  .product .pinfo .desc{font-size:13px;line-height:1.7}
+  .product .info .sel{grid-column:auto;grid-row:auto;width:100%;padding:13px 14px;border-radius:14px}
+  .product .sel .opt{margin:0 0 14px}
+  .product .sel .opt:last-child{margin-bottom:0}
+  .product .sel .opt>b{font-size:14px}
+  .product .opts.sizes button{min-width:40px;min-height:40px;padding:0 10px;font-size:13px}
+  .product .qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #e4efec}
+  .product .qrow .qty button{width:40px;height:40px}
+  .product .qrow .qty span{min-width:30px}
+  .product .info .buy{position:static;grid-column:auto;grid-row:auto;width:100%;display:flex;gap:8px;margin:0;padding:0;background:transparent}
+  .product .info .buy .btn{min-height:48px;flex:1}
+  .product .info .buy .btn.sq{flex:0 0 48px}
+}
+@media(max-width:390px){
+  .product .pp{display:flex;flex-direction:column;gap:12px}
+  .product .info .pinfo{padding:13px}
+  .product .pinfo h1{font-size:18px}
+  .product .pinfo .price b{font-size:21px}
+  .product .info .sel{padding:12px}
+}
+
+/* Soft glass treatment across the whole storefront while keeping products crisp */
+.hdr{
+  background:rgba(244,251,250,.78)!important;
+  border-bottom:1px solid rgba(188,219,212,.55)!important;
+  box-shadow:0 5px 22px rgba(22,91,82,.045)!important;
+  backdrop-filter:blur(18px) saturate(1.35)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.35)!important;
+}
+.hdr.scrolled{
+  background:rgba(244,251,250,.58)!important;
+  border-bottom-color:rgba(188,219,212,.4)!important;
+  box-shadow:0 8px 25px rgba(22,91,82,.07)!important;
+}
+.home-product,.deal-card,.market-products .card,.market-benefits,.home-category-link{
+  background:rgba(255,255,255,.84);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+}
+.home-product-photo img,.deal-photo img,.market-products .pic img,.market-cat-photo>img{
+  opacity:1;
+}
