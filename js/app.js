@@ -50,7 +50,7 @@ Object.assign(T.ar, { renderErrorTitle:'تعذّر عرض المتجر', renderE
 Object.assign(T.fr, { renderErrorTitle:'Impossible d’afficher la boutique', renderErrorBody:'Une erreur est survenue pendant le chargement. Réessayez.', technicalDetails:'Détails techniques', browseProducts:'Parcourir les produits', categoryBrowse:'Voir la catégorie', productCount:'{n} produit(s)', stripCod:'Paiement à la livraison', stripFast:'Commande rapide', stripAll:'Un choix varié pour tous', heroEyebrow:'MATJAR MRT • Votre destination shopping', heroTitle:'Tout ce que vous cherchez', heroTitle2:'au même endroit', heroText:'Découvrez une sélection de vêtements, parfums, cosmétiques, accessoires et bien plus.', discoverOffers:'Découvrir les offres', shopEasy:'Achetez facilement', browseCategories:'Parcourir les catégories', featuredChoices:'Nos sélections à prix avantageux', storeOffers:'Offres de la boutique', allOffers:'Toutes les offres', benefitPay:'Paiement à la livraison', benefitPayDesc:'Payez à la réception', benefitDelivery:'Livraison transparente', benefitDeliveryDesc:'Frais affichés avant validation', benefitFast:'Commande rapide', benefitFastDesc:'Sans créer de compte', benefitPhone:'Confirmation par téléphone', benefitPhoneDesc:'Nous vous appelons pour confirmer', save:'Économisez' });
 const S = { lang: store.get('lang', 'ar'), settings: {}, zones: [], cats: [], products: [], cart: store.get('cart', []), favs: new Set(store.get('favs', [])), ready: false };
 /* ---------- privacy-conscious visitor analytics ---------- */
-let visitorSession = null, visitorLastBeat = Date.now();
+let visitorSession = null, visitorStartPromise = null, visitorLastBeat = Date.now();
 const visitorUuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
 function getVisitorId(){let id=store.get('mrt_visitor_id','');if(!/^[0-9a-f-]{36}$/i.test(id)){id=visitorUuid();store.set('mrt_visitor_id',id);}return id;}
 function readVisitorSession(){try{const s=JSON.parse(sessionStorage.getItem('mrt_visitor_session')||'null');if(s?.session_id&&s?.session_secret&&Date.now()-Number(s.created_at||0)<12*60*60*1000)return s;}catch{}return null;}
@@ -58,14 +58,18 @@ function saveVisitorSession(s){visitorSession=s;visitorLastBeat=Date.now();try{s
 async function ensureVisitorSession(pathType='home'){
   if(visitorSession)return visitorSession;
   visitorSession=readVisitorSession();if(visitorSession)return visitorSession;
-  try{
-    let host=null;try{host=document.referrer?new URL(document.referrer).hostname:null;}catch{}
-    const qs=new URLSearchParams(location.search),width=Math.min(screen.width||innerWidth,innerWidth);
-    const device=width<700?'mobile':width<1100?'tablet':'desktop';
-    const {data,error}=await sb.rpc('track_session_start',{p_visitor_id:getVisitorId(),p_entry_path:pathType,p_referrer_host:host,p_utm_source:qs.get('utm_source'),p_utm_medium:qs.get('utm_medium'),p_utm_campaign:qs.get('utm_campaign'),p_device_type:device});
-    if(error||!data?.ok)return null;
-    const s={session_id:data.session_id,session_secret:data.session_secret,created_at:Date.now()};saveVisitorSession(s);return s;
-  }catch{return null;}
+  if(visitorStartPromise)return visitorStartPromise;
+  visitorStartPromise=(async()=>{
+    try{
+      let host=null;try{host=document.referrer?new URL(document.referrer).hostname:null;}catch{}
+      const qs=new URLSearchParams(location.search),width=Math.min(screen.width||innerWidth,innerWidth);
+      const device=width<700?'mobile':width<1100?'tablet':'desktop';
+      const {data,error}=await sb.rpc('track_session_start',{p_visitor_id:getVisitorId(),p_entry_path:pathType,p_referrer_host:host,p_utm_source:qs.get('utm_source'),p_utm_medium:qs.get('utm_medium'),p_utm_campaign:qs.get('utm_campaign'),p_device_type:device});
+      if(error||!data?.ok)return null;
+      const s={session_id:data.session_id,session_secret:data.session_secret,created_at:Date.now()};saveVisitorSession(s);return s;
+    }catch{return null;}finally{visitorStartPromise=null;}
+  })();
+  return visitorStartPromise;
 }
 async function visitorPage(pathType,productId=null,categorySlug=null){
   const s=await ensureVisitorSession(pathType);if(!s)return;
