@@ -332,3 +332,35 @@ body{background:#f4fbfa;color:#203b3a}
   .product .opts.colors button.sw .chk{width:10px!important;height:10px!important;flex-basis:10px!important}
   .product .opts.colors button.sw.on{padding:2px 5px!important}
 }
+
+
+/* Every color option is a named swatch tile, including unrecognized custom labels */
+.product .opts.colors button.sw{
+  appearance:none!important;-webkit-appearance:none!important;
+  display:inline-flex!important;align-items:center!important;
+  flex:0 1 auto!important;max-width:100%!important;
+  min-height:34px!important;padding:5px 9px!important;
+  background:color-mix(in srgb,var(--c,#e7eeeb) 20%,#fff)!important;
+  border:1px solid rgba(50,80,72,.2)!important;border-radius:9px!important;
+  color:#263d38!important;white-space:normal!important;
+}
+.product .opts.colors button.sw .chk{
+  display:inline-block!important;flex:0 0 14px!important;
+  width:14px!important;height:14px!important;
+  background:var(--c,#e7eeeb)!important;
+  border:1px solid rgba(30,50,45,.28)!important;border-radius:4px!important;
+}
+.product .opts.colors button.sw span{display:inline-block!important;overflow-wrap:anywhere!important}
+.product .opts.colors button.sw.on{border:2px solid #0f9f98!important}
+@supports not (background:color-mix(in srgb,#fff 20%,#000)){
+  .product .opts.colors button.sw{background:#eef4f1!important}
+}
+@media(max-width:760px){
+  .product .opts.colors{gap:5px!important}
+  .product .opts.colors button.sw{min-height:32px!important;padding:4px 7px!important;font-size:11px!important}
+  .product .opts.colors button.sw .chk{width:12px!important;height:12px!important;flex-basis:12px!important}
+}
+@media(max-width:390px){
+  .product .opts.colors button.sw{min-height:30px!important;padding:4px 6px!important;font-size:10px!important}
+  .product .opts.colors button.sw .chk{width:11px!important;height:11px!important;flex-basis:11px!important}
+}
