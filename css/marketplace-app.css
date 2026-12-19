@@ -23,3 +23,59 @@ body{background:var(--market-bg);color:var(--market-ink)}
 .sec{padding-block:22px}.footer{background:#25282e;color:#fff}
 @media(max-width:900px){.market-deal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-all-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.market-hero-copy{padding:30px}.market-products{grid-auto-columns:190px}}
 @media(max-width:620px){.market-wrap{width:calc(100% - 20px)}.market-strip-in{gap:8px;padding:7px 10px;font-size:9px}.market-cat-scroll{gap:8px;padding:10px 0}.market-cat{flex-basis:91px;padding:8px 5px}.market-cat-icon{width:42px;height:42px}.market-hero{padding:10px 0 5px}.market-hero-grid{grid-template-columns:1fr;min-height:unset}.market-hero-copy{padding:23px 19px 25px}.market-hero h1{font-size:29px;margin:8px 0}.market-hero p{font-size:12px;margin-bottom:13px}.market-hero-side{display:none}.market-primary,.market-secondary{padding:10px 14px;font-size:11px}.market-section,.market-deals{padding:18px 0}.market-heading{margin-bottom:10px}.market-heading h2{font-size:18px}.market-heading p{font-size:10px}.market-heading>a{font-size:10px}.market-deal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.deal-photo{height:145px;padding:7px}.deal-info{padding:8px;gap:5px}.deal-name{font-size:11px;min-height:34px}.deal-price b{font-size:14px}.deal-price s{font-size:10px}.deal-saving{font-size:9px}.deal-buy{padding:7px;font-size:10px}.market-products{grid-auto-columns:155px;gap:8px}.market-all-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.market-products .body{padding:8px}.market-products .body h3{font-size:11px}.market-products .price b{font-size:13px}.market-benefit-grid{grid-template-columns:repeat(2,1fr);gap:14px}.market-benefit-grid>div{grid-template-columns:27px 1fr}.market-benefit-grid svg{width:22px;height:22px}}
+
+
+/* Visual-first shopping pass: product photography replaces text-heavy category labels */
+.market-hero-grid{min-height:220px;grid-template-columns:1fr .9fr}
+.market-hero-copy{padding:27px 34px}
+.market-hero h1{font-size:clamp(27px,3.5vw,40px);margin:7px 0 16px}
+.market-hero p{display:none}
+.market-hero-side.market-hero-products{display:block;min-height:220px;background:radial-gradient(circle at 52% 52%,rgba(255,255,255,.78),transparent 65%)}
+.hero-product{position:absolute;display:grid;place-items:center;overflow:hidden;background:#fff;border:5px solid rgba(255,255,255,.85);border-radius:13px;box-shadow:0 12px 30px rgba(60,45,0,.18);transition:transform .2s}
+.hero-product img{width:100%;height:100%;object-fit:cover}
+.hero-product-1{width:142px;height:164px;left:38%;top:28px;z-index:2;transform:rotate(-5deg)}
+.hero-product-2{width:112px;height:132px;left:8%;top:52px;transform:rotate(8deg)}
+.hero-product-3{width:105px;height:122px;right:4%;top:72px;transform:rotate(7deg)}
+.hero-product b{position:absolute;top:7px;right:7px;background:#df3434;color:#fff;border-radius:4px;padding:4px 6px;font-size:11px}
+.market-categories{padding:14px 0 10px;background:#fff}
+.market-cat-heading{margin-bottom:8px}
+.market-cat-scroll{padding:4px 0 12px;gap:10px}
+.market-cat-photo{position:relative;flex:0 0 132px;height:148px;padding:0;overflow:hidden;border:0;border-radius:10px;background:#e9ebef;box-shadow:0 2px 9px rgba(20,25,32,.09);justify-content:end}
+.market-cat-photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.market-cat-photo:hover>img{transform:scale(1.06)}
+.market-cat-shade{position:absolute;inset:25% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.market-cat-photo b,.market-cat-photo small{position:relative;z-index:1;color:#fff;text-shadow:0 1px 4px #000}
+.market-cat-photo b{font-size:13px;padding:0 8px}
+.market-cat-photo small{font-size:10px;padding:0 8px 10px;opacity:.9}
+.market-cat-photo .market-cat-icon{position:relative;z-index:1;margin:auto auto 12px;background:#fff;color:#333}
+.market-heading p{display:none}
+.market-deals{padding:17px 0}
+.market-deal-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.deal-photo{height:170px}
+.deal-info{padding:9px 10px;gap:5px}
+.deal-buy{width:100%;border:0;cursor:pointer;font:inherit;font-size:12px;min-height:36px}
+.market-section{padding:18px 0}
+.market-benefits{padding:14px 0}
+.market-benefit-grid>div{grid-template-columns:27px 1fr;column-gap:7px}
+.market-benefit-grid span{font-size:9px}
+@media(max-width:900px){.market-deal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){
+ .market-hero-grid{grid-template-columns:1fr .68fr;min-height:164px}
+ .market-hero-copy{padding:19px 13px}
+ .market-hero h1{font-size:24px;line-height:1.3;margin:7px 0 13px}
+ .market-eyebrow{font-size:9px}
+ .market-hero-side.market-hero-products{display:block;min-height:164px}
+ .hero-product-1{width:88px;height:110px;left:30%;top:24px;border-width:4px}
+ .hero-product-2{width:68px;height:86px;left:1%;top:42px;border-width:3px}
+ .hero-product-3{width:62px;height:78px;right:0;top:61px;border-width:3px}
+ .market-primary,.market-secondary{padding:9px 10px;font-size:10px}
+ .market-cat-photo{flex-basis:105px;height:126px}
+ .market-cat-photo b{font-size:11px}
+ .market-cat-scroll{gap:8px}
+ .market-deal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .deal-photo{height:142px}
+ .deal-info{padding:8px}
+ .deal-name{min-height:32px}
+ .deal-buy{font-size:11px;min-height:34px}
+ .market-benefit-grid{grid-template-columns:repeat(2,1fr);gap:11px}
+}
