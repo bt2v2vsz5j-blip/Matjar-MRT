@@ -376,7 +376,7 @@ const dealCard = (p, i = 0) => {
   const im = imgs(p)[0], pct = Math.max(1, Math.round((1 - p.sale_price / p.price) * 100));
   return `<article class="deal-card" style="--i:${Math.min(i,7)}">
     <a class="deal-photo" href="#/product/${p.id}">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="lazy" decoding="async">` : placeholder(p)}<span class="deal-percent">-${pct}%</span></a>
-    <div class="deal-info"><a class="deal-name" href="#/product/${p.id}">${esc(nm(p))}</a><div class="deal-price"><b>${money(unit(p))}</b><s>${money(p.price)}</s></div><span class="deal-saving">وفّر ${money(p.price-unit(p))}</span><a class="deal-buy" href="#/product/${p.id}">تسوّق الآن</a></div>
+    <div class="deal-info"><a class="deal-name" href="#/product/${p.id}">${esc(nm(p))}</a><div class="deal-price"><b>${money(unit(p))}</b><s>${money(p.price)}</s></div><span class="deal-saving">وفّر ${money(p.price-unit(p))}</span><button class="deal-buy" data-act="buy" data-id="${p.id}">اطلب الآن</button></div>
   </article>`;
 };
 views.home = () => {
