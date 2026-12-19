@@ -726,7 +726,45 @@ function showThumb(button) {
     item.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
-function applyColorImages(color) {
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = u; });
+const toLab = ([r, g, b]) => { const f = (c) => { c /= 255; return c > .04045 ? ((c + .055) / 1.055) ** 2.4 : c / 12.92; }, R = f(r), G = f(g), B = f(b), q = (t) => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116, X = q((R * .4124 + G * .3576 + B * .1805) / .95047), Y = q(R * .2126 + G * .7152 + B * .0722), Z = q((R * .0193 + G * .1192 + B * .9505) / 1.08883); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
+const dE = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const photoColorCache = new Map();
+async function photoColor(url) { // typical colour of the garment: median of the non-background pixels in the middle of the photo
+  if (photoColorCache.has(url)) return photoColorCache.get(url);
+  const im = await loadImg(url), k = Math.min(1, 140 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(2, Math.round(im.naturalWidth * k)), h = Math.max(2, Math.round(im.naturalHeight * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
+  const d = cx.getImageData(0, 0, w, h).data, n = w * h; // throws when the image host blocks pixel access
+  let br = 0, bg = 0, bb = 0, bc = 0; const edge = (x, y) => { const o = (y * w + x) * 4; if (d[o + 3] > 40) { br += d[o]; bg += d[o + 1]; bb += d[o + 2]; bc++; } };
+  for (let x = 0; x < w; x++) { edge(x, 0); edge(x, h - 1); } for (let y = 1; y < h - 1; y++) { edge(0, y); edge(w - 1, y); }
+  if (bc) { br /= bc; bg /= bc; bb /= bc; }
+  const isBg = (i) => { const o = i * 4; if (d[o + 3] <= 40) return true; if (!bc) return false; const dr = d[o] - br, dg = d[o + 1] - bg, db = d[o + 2] - bb; return dr * dr + dg * dg + db * db < 1800; };
+  const bgm = new Uint8Array(n), st = new Int32Array(n); let sp = 0; const push = (i) => { if (!bgm[i] && isBg(i)) { bgm[i] = 1; st[sp++] = i; } };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+  while (sp) { const i = st[--sp], x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < n - w) push(i + w); }
+  const rs = [], gs = [], bs = []; let fg = 0; for (let i = 0; i < n; i++) if (!bgm[i]) fg++;
+  const useBg = fg < n * .05; // no clear background found: use the middle of the photo
+  for (let y = Math.floor(h * .25); y < h * .8; y++) for (let x = Math.floor(w * .25); x < w * .75; x++) { const i = y * w + x; if (useBg || !bgm[i]) { const o = i * 4; if (d[o + 3] > 40) { rs.push(d[o]); gs.push(d[o + 1]); bs.push(d[o + 2]); } } }
+  if (rs.length < 10) { photoColorCache.set(url, null); return null; }
+  const med = (a) => a.sort((p, q) => p - q)[a.length >> 1], rgb = [med(rs), med(gs), med(bs)]; photoColorCache.set(url, rgb); return rgb;
+}
+const permBest = (D) => { const n = D.length; let best = Infinity, arg = null; const used = Array(n).fill(false), cur = []; (function go(i, sum) { if (sum >= best) return; if (i === n) { best = sum; arg = cur.slice(); return; } for (let j = 0; j < n; j++) if (!used[j]) { used[j] = true; cur[i] = j; go(i + 1, sum + D[i][j]); used[j] = false; } })(0, 0); return arg; };
+const autoMaps = new Map(); // product id -> Promise of { typed colour name: [photo urls] }, read from the photos when no photo is linked by hand
+function autoMapFor(p) {
+  if (autoMaps.has(p.id)) return autoMaps.get(p.id);
+  const pr = (async () => {
+    const urls = imgs(p), names = (p.options?.colors || []).filter(n => hexOf(n)), out = {}; if (!urls.length || !names.length) return out;
+    try {
+      const cols = await Promise.all(urls.map(photoColor)), refs = names.map(n => toLab([1, 3, 5].map(i => parseInt(hexOf(n).slice(i, i + 2), 16)))), D = cols.map(c => { const l = c && toLab(c); return refs.map(r => l ? dE(l, r) : 99); });
+      const give = (i, j) => (out[names[j]] ||= []).push(urls[i]);
+      if (names.length > 1 && urls.length === names.length && urls.length <= 8) permBest(D).forEach((j, i) => give(i, j));
+      else D.forEach((row, i) => { const j = row.indexOf(Math.min(...row)); if (row[j] < 60) give(i, j); });
+    } catch { /* photos unreadable: leave the gallery as it is */ }
+    return out;
+  })();
+  autoMaps.set(p.id, pr); return pr;
+}
+async function applyColorImages(color) {
   const root = document.querySelector('.product[data-product-id]');
   const product = root && pById(root.dataset.productId);
   const gallery = root?.querySelector('.gal');
@@ -734,7 +772,8 @@ function applyColorImages(color) {
   const note = gallery.querySelector('#tintNote');
   const entry = Object.entries(product.options?.color_images || {}).find(([name]) => norm(name) === norm(color));
   const raw = entry?.[1];
-  const urls = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  let urls = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  if (!urls.length) { const m = await autoMapFor(product); const k = Object.keys(m).find(n => norm(n) === norm(color)); urls = k ? m[k] : []; if (document.querySelector('.opts.colors .on')?.dataset.v !== color) return; }
   if (!urls.length) {
     if (note) { note.hidden = false; note.textContent = S.lang === 'fr' ? "Pas encore de photo associée à cette couleur" : "لم تُربط صورة بهذا اللون بعد"; }
     return;
