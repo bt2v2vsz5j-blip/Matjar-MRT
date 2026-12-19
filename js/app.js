@@ -387,27 +387,21 @@ const homeProductRow = (p, i = 0) => {
       <a class="home-product-name" href="#/product/${p.id}">${esc(nm(p))}</a>
       <div class="home-product-price"><b>${money(unit(p))}</b>${p.sale_price ? `<s>${money(p.price)}</s>` : ''}</div>
       <span class="home-product-stock">${out ? t('out') : p.stock <= p.low_stock_threshold ? t('left',{n:p.stock}) : t('inStock')}</span>
-      <div class="home-product-actions"><button class="home-buy" data-act="buy" data-id="${p.id}" ${out ? 'disabled' : ''}>اطلبي الآن</button><button class="home-fav ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button></div>
+      <div class="home-product-actions"><button class="home-buy" data-act="buy" data-id="${p.id}" ${out ? 'disabled' : ''}>اطلب الآن</button><button class="home-fav ${S.favs.has(p.id) ? 'on' : ''}" data-act="fav" data-id="${p.id}" aria-label="${t('favs')}" aria-pressed="${S.favs.has(p.id)}">${ico('heart')}</button></div>
     </div>
   </article>`;
 };
 views.home = () => {
   const live = S.products.filter(p => p.stock > 0);
   const sales = live.filter(p => p.sale_price && p.sale_price < p.price).sort((a,b) => (b.price-b.sale_price)-(a.price-a.sale_price)).slice(0,3);
-  const pickCategory = (slug, words) => S.cats.find(c => norm(c.slug) === slug) || S.cats.find(c => words.some(w => norm(nm(c)).includes(norm(w))));
-  const groups = [
-    { slug:'fashion', words:['ملابس','أزياء','mode','vetement'], title:'أزياء وملابس', note:'اختاري إطلالتك القادمة', tone:'rose' },
-    { slug:'cosmetics', words:['تجميل','مكياج','مستحضرات','cosmetique'], title:'الجمال والعناية', note:'تفاصيل صغيرة تصنع فرقاً', tone:'lilac' },
-    { slug:'perfumes', words:['عطور','عطر','parfum'], title:'العطور', note:'روائح تترك انطباعاً', tone:'sage' }
-  ].map(g => ({...g, cat:pickCategory(g.slug,g.words)})).filter(g => g.cat);
-  const activeGroups = groups.length ? groups : S.cats.slice(0,3).map((cat,i)=>({cat,slug:cat.slug,title:nm(cat),note:'اكتشفي التشكيلة',tone:['rose','lilac','sage'][i]}));
-  const categoryLinks = activeGroups.map(g => `<a class="home-category-link ${g.tone}" href="#home-${esc(g.cat.slug)}">${esc(g.title)}<span>اكتشفي الآن ←</span></a>`).join('');
-  const catTiles = activeGroups.map((g,i) => {
+  const groups = S.cats.slice(0,3).map((cat,i)=>({cat,title:nm(cat),note:'تصفّح المنتجات',tone:['blue','sand','slate'][i]}));
+  const categoryLinks = groups.map(g => `<a class="home-category-link ${g.tone}" href="#home-${esc(g.cat.slug)}">${esc(g.title)}<span>تصفّح القسم ←</span></a>`).join('');
+  const catTiles = groups.map((g,i) => {
     const products = live.filter(p => p.category_id === g.cat.id);
     const p = products.find(x => imgs(x).length) || products[0], im = p && imgs(p)[0];
     return `<a class="market-cat market-cat-photo" style="--i:${i}" href="#/shop?cat=${esc(g.cat.slug)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : `<span class="market-cat-icon">${ico(catIcon(g.cat.slug))}</span>`}<span class="market-cat-shade"></span><b>${esc(nm(g.cat))}</b><small>${products.length} منتج</small></a>`;
   }).join('');
-  const groupSections = activeGroups.map(g => {
+  const groupSections = groups.map(g => {
     const products = live.filter(p => p.category_id === g.cat.id)
       .sort((a,b)=>(b.is_featured-a.is_featured)||(b.is_bestseller-a.is_bestseller)||(b.sold_count||0)-(a.sold_count||0)).slice(0,3);
     if (!products.length) return '';
@@ -416,16 +410,15 @@ views.home = () => {
       <div class="home-product-list">${products.map(homeProductRow).join('')}</div>
     </div></section>`;
   }).join('');
-  const heroPicks = (live.filter(p => { const c=S.cats.find(x=>x.id===p.category_id); return c && ['fashion','cosmetics','perfumes'].includes(norm(c.slug)); }).length
-    ? live.filter(p => { const c=S.cats.find(x=>x.id===p.category_id); return c && ['fashion','cosmetics','perfumes'].includes(norm(c.slug)); })
-    : live).slice(0,3);
+  const heroPicks = live.filter(p => p.is_featured || p.is_bestseller || p.sale_price).slice(0,3);
+  const hero = (heroPicks.length ? heroPicks : live.slice(0,3));
   return `
-  <div class="market-strip"><div class="market-strip-in"><span>الدفع عند الاستلام</span><i></i><span>طلب سريع</span><i></i><span>اختيارات تتجدد باستمرار</span></div></div>
-  <section class="market-hero"><div class="market-wrap market-hero-grid"><div class="market-hero-copy"><span class="market-eyebrow">MATJAR MRT • تسوّقي بطريقتك</span><h1>أناقتك تبدأ<br><em>من اختيارك</em></h1><p>ملابس، جمال وعطور مختارة بعناية. اكتشفي ما تحبين واطلبي بسهولة مع الدفع عند الاستلام.</p><div class="market-hero-actions"><a class="market-primary" href="#/shop">ابدئي التسوق</a><a class="market-secondary" href="#/shop?offers=1">شاهدي العروض</a></div></div><div class="market-hero-side market-hero-products">${heroPicks.map((p,i)=>{const im=imgs(p)[0];return `<a class="hero-product hero-product-${i+1}" href="#/product/${p.id}">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="${i===0?'eager':'lazy'}">` : placeholder(p)}${p.sale_price ? `<b>-${Math.round((1-p.sale_price/p.price)*100)}%</b>` : ''}</a>`;}).join('')}</div></div></section>
-  <section class="home-discovery"><div class="market-wrap"><div class="home-discovery-title"><span>اختاري ما يناسبك</span><h2>تصفّحي حسب اهتمامك</h2></div><div class="home-category-links">${categoryLinks}</div><div class="market-cat-scroll">${catTiles}</div></div></section>
-  ${sales.length ? `<section class="home-category-section rose"><div class="market-wrap"><div class="home-category-heading"><div><span class="market-kicker">فرص لا تفوّتيها</span><h2>عروض مختارة لكِ</h2></div><a href="#/shop?offers=1">كل العروض ←</a></div><div class="home-product-list">${sales.map(homeProductRow).join('')}</div></div></section>` : ''}
+  <div class="market-strip"><div class="market-strip-in"><span>الدفع عند الاستلام</span><i></i><span>طلب سريع</span><i></i><span>منتجات متنوعة للجميع</span></div></div>
+  <section class="market-hero"><div class="market-wrap market-hero-grid"><div class="market-hero-copy"><span class="market-eyebrow">MATJAR MRT • وجهتك للتسوق</span><h1>كل ما تبحث عنه<br><em>في مكان واحد</em></h1><p>اكتشف تشكيلة متنوعة من الملابس والعطور ومستحضرات التجميل والإكسسوارات والمزيد.</p><div class="market-hero-actions"><a class="market-primary" href="#/shop">تصفّح المنتجات</a><a class="market-secondary" href="#/shop?offers=1">اكتشف العروض</a></div></div><div class="market-hero-side market-hero-products">${hero.map((p,i)=>{const im=imgs(p)[0];return `<a class="hero-product hero-product-${i+1}" href="#/product/${p.id}">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="${i===0?'eager':'lazy'}">` : placeholder(p)}${p.sale_price ? `<b>-${Math.round((1-p.sale_price/p.price)*100)}%</b>` : ''}</a>`;}).join('')}</div></div></section>
+  <section class="home-discovery"><div class="market-wrap"><div class="home-discovery-title"><span>تسوّق بسهولة</span><h2>تصفّح الأقسام</h2></div><div class="home-category-links">${categoryLinks}</div><div class="market-cat-scroll">${catTiles}</div></div></section>
+  ${sales.length ? `<section class="home-category-section blue"><div class="market-wrap"><div class="home-category-heading"><div><span class="market-kicker">اختيارات بأسعار مميزة</span><h2>عروض المتجر</h2></div><a href="#/shop?offers=1">كل العروض ←</a></div><div class="home-product-list">${sales.map(homeProductRow).join('')}</div></div></section>` : ''}
   ${groupSections}
-  <section class="market-benefits"><div class="market-wrap market-benefit-grid"><div>${ico('cash')}<b>الدفع عند الاستلام</b><span>ادفعي بعد وصول طلبك</span></div><div>${ico('truck')}<b>توصيل واضح</b><span>التكلفة قبل التأكيد</span></div><div>${ico('phone')}<b>طلب سريع</b><span>دون إنشاء حساب</span></div><div>${ico('shield')}<b>تأكيد هاتفي</b><span>نتواصل معك لتأكيد الطلب</span></div></div></section>`;
+  <section class="market-benefits"><div class="market-wrap market-benefit-grid"><div>${ico('cash')}<b>الدفع عند الاستلام</b><span>ادفع بعد وصول طلبك</span></div><div>${ico('truck')}<b>توصيل واضح</b><span>التكلفة قبل التأكيد</span></div><div>${ico('phone')}<b>طلب سريع</b><span>دون إنشاء حساب</span></div><div>${ico('shield')}<b>تأكيد هاتفي</b><span>نتواصل معك لتأكيد الطلب</span></div></div></section>`;
 };
 
 /* ---------- contact links ---------- */
