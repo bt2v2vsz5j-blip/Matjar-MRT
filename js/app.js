@@ -490,7 +490,7 @@ views.product = (id) => {
   const ims = imgs(p), out = p.stock <= 0, c = S.cats.find(x => x.id === p.category_id), rel = S.products.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 8);
   const opt = (k, label, arr) => arr?.length ? `<div class="opt"><b>${label}<em class="picked" data-for="${k}"></em></b><div class="opts ${k === 'color' ? 'colors' : 'sizes'}" data-opt="${k}" role="group" aria-label="${label}">${arr.map(v => { const c = k === 'color' ? colorOf(v) : null; return `<button type="button" ${k === 'color' ? 'class="sw"' : ''} data-v="${esc(v)}" aria-pressed="false" ${c && k === 'color' ? `style="--c:${c[0]};--t:${c[1]}" title="${esc(colorLabel(v))}"` : ''}>${k === 'color' ? `<i class="chk"></i>` : ''}<span>${esc(k === 'color' ? colorLabel(v) : v)}</span></button>`; }).join('')}</div></div>` : '';
   const pct = p.sale_price ? Math.round((1 - p.sale_price / p.price) * 100) : 0, sibs = brandOf(p) ? S.products.filter(x => x.id !== p.id && norm(brandOf(x)) === norm(brandOf(p))) : [];
-  return `<div class="wrap page product${brandOf(p) ? ' has-brand' : ''}${sibs.length ? ' has-sibs' : ''}"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
+  return `<div class="wrap page product${brandOf(p) ? ' has-brand' : ''}${sibs.length ? ' has-sibs' : ''}" data-product-id="${p.id}"><nav class="crumb"><a href="#/">${t('home')}</a>${ico('chev')}<a href="#/shop${c ? '?cat=' + esc(c.slug) : ''}">${c ? esc(nm(c)) : t('shop')}</a></nav>
   ${sibs.length ? `<nav class="sibs" aria-label="${esc(brandOf(p))}"><a class="chip on" aria-current="page">${esc(nm(p))}</a>${sibs.map(x => `<a class="chip" href="#/product/${x.id}">${esc(nm(x))}</a>`).join('')}</nav>` : ''}
   <div class="pp">
   <div class="gal"><div class="main" id="gMain" data-i="0" data-u="${esc(ims[0] || '')}">${ims[0] ? `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(ims[0])}" alt="${esc(nm(p))}" width="600" height="600">${ico('zoom')}</button>` : placeholder(p)}</div>
@@ -681,11 +681,38 @@ function showThumb(button) {
     item.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
-const pick = (b, silent) => {
+function applyColorImages(color) {
+  const root = document.querySelector('.product[data-product-id]');
+  const product = root && pById(root.dataset.productId);
+  const gallery = root?.querySelector('.gal');
+  if (!product || !gallery) return;
+  const note = gallery.querySelector('#tintNote');
+  const entry = Object.entries(product.options?.color_images || {}).find(([name]) => norm(name) === norm(color));
+  const raw = entry?.[1];
+  const urls = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  if (!urls.length) {
+    if (note) { note.hidden = false; note.textContent = S.lang === 'fr' ? "Pas encore de photo associée à cette couleur" : "لم تُربط صورة بهذا اللون بعد"; }
+    return;
+  }
+  if (note) note.hidden = true;
+  const main = gallery.querySelector('.main');
+  if (!main) return;
+  main.dataset.i = '0';
+  main.dataset.u = urls[0];
+  main.innerHTML = `<button class="zb" data-act="zoom" aria-label="${t('zoomIn')}"><img src="${esc(urls[0])}" alt="${esc(nm(product))}" width="600" height="600">${ico('zoom')}</button>`;
+  let thumbs = gallery.querySelector('.thumbs');
+  if (urls.length > 1) {
+    const html = `<div class="thumbs">${urls.map((url, i) => `<button class="${i ? '' : 'on'}" data-act="thumb" data-u="${esc(url)}" aria-label="${i + 1}" aria-pressed="${i ? 'false' : 'true'}"><img src="${esc(url)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+    if (thumbs) thumbs.outerHTML = html;
+    else main.insertAdjacentHTML('afterend', html);
+  } else if (thumbs) thumbs.remove();
+}
+const pick = (b) => {
   const g = b.parentElement;
   g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
   const l = document.querySelector(`.picked[data-for="${g.dataset.opt}"]`);
-  if (l) l.textContent = colorLabel(b.dataset.v);
+  if (l) l.textContent = g.dataset.opt === 'color' ? colorLabel(b.dataset.v) : b.dataset.v;
+  if (g.dataset.opt === 'color') applyColorImages(b.dataset.v);
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('.opts button'); if (b) pick(b); const d = e.target.closest('.desc'); if (d) { d.classList.toggle('open'); d.setAttribute('aria-expanded', d.classList.contains('open')); } });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.desc')) { e.preventDefault(); e.target.click(); } });
