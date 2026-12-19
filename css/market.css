@@ -1,0 +1,95 @@
+/* Marketplace theme (trial): clean white store, yellow accent, equal product cards.
+   Loaded after style.css; only changes colours/shape, the logo stays as it is. */
+:root{
+  --bg:#f3f4f6;--bg2:#ffffff;--surface:#ffffff;--surface2:#f0f1f4;--line:#e3e5ea;--line2:#c9ccd3;
+  --ink:#1b1c20;--muted:#5f6370;--gold:#f5c400;--gold2:#ffe56a;--gold-d:#c79b00;--on-gold:#1b1c20;
+  --danger:#d93a2f;--danger-t:#c0332a;--ok:#12805c;--glass:rgba(255,255,255,.9);
+  --r:14px;--sh:0 8px 24px rgba(20,22,30,.10);color-scheme:light;
+}
+body{background:var(--bg);color:var(--ink)}
+:focus-visible{outline-color:#2b5fd9}
+.muted{color:var(--muted)}.gold{color:#9a7600}
+/* header: yellow bar + big white search */
+.hdr{background:#ffe033;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:1px solid #e6c700}
+.hdr.scrolled{border-color:#e6c700;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.hdr .brand,.hdr .ib{color:#1b1c20}
+.ib:hover{background:rgba(0,0,0,.08)}
+.search{background:#fff!important;border:1px solid #fff;border-radius:12px}
+.search input{color:#1b1c20}.search svg{color:#5f6370}
+.nav{background:transparent}
+.nav a{color:#2a2b30;font-weight:700}
+.nav a.on,.nav a[aria-current]{background:#1b1c20;color:#ffe033}
+.bd{background:#1b1c20;color:#ffe033}
+/* cards: all the same size */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:none;transform:none!important;height:100%}
+.card:hover{border-color:#e0b800;box-shadow:var(--sh)}
+.card::after{display:none}
+.pic{aspect-ratio:1/1;background:#fff;border-bottom:1px solid var(--line)}
+.pic img{object-fit:contain;padding:6px}
+.card:hover .pic img{transform:scale(1.03)}
+.body{padding:10px 12px 12px;gap:4px}
+.body h3,.body .nm,.body a.nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;font-size:14px;line-height:1.35;font-weight:700}
+.heart{background:rgba(255,255,255,.92);color:#1b1c20;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+.tag{background:#eceef2;color:#1b1c20}.tag.new{background:#ffe033;color:#1b1c20}.tag.sale{background:#d93a2f;color:#fff}.tag.out{background:#6b6f7a}
+.cat{background:#fff;border:1px solid var(--line);transform:none!important}.cat svg{color:#1b1c20}.cat:hover{border-color:#e0b800}
+.sk{background:linear-gradient(100deg,#eceef2 30%,#f8f9fb 50%,#eceef2 70%);background-size:200% 100%}
+/* buttons */
+.btn-gold{background:#ffe033;color:#1b1c20;border:1px solid #e0b800;box-shadow:none}
+.btn-gold:hover{background:#ffd60a}
+.btn-line{background:#fff;color:#1b1c20;border:1px solid var(--line2)}
+.btn-line:hover{background:#f0f1f4}
+/* hero */
+.hero{background:linear-gradient(135deg,#fff7c2,#ffe56a 55%,#ffd60a);color:#1b1c20}
+.hero *{text-shadow:none}.hero h1,.hero h1 *{color:#1b1c20!important;-webkit-text-fill-color:#1b1c20!important;background:none!important}
+.hero p,.hero .muted{color:#3a3b42}
+.hero .eyebrow,.hero .pill{background:#1b1c20;color:#ffe033}
+/* product page */
+.gal .main{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.zb img{object-fit:contain}.zb svg{background:rgba(255,255,255,.9);color:#1b1c20}
+.thumbs button{background:#fff;border:2px solid var(--line);opacity:1}.thumbs button.on{border-color:#1b1c20}
+.pinfo h1{font-size:clamp(20px,2.4vw,26px)}
+.pinfo .price b{font-size:clamp(30px,4.2vw,40px);color:#1b1c20;letter-spacing:-.5px}
+.pinfo .price s,.pinfo .price del{font-size:16px}
+.pbrand,.pinfo .bl{color:#2b5fd9}
+.picked{color:#1b1c20}
+.opts button{background:#fff;border:1.5px solid var(--line2);color:#1b1c20}
+.opts button:hover{border-color:#1b1c20}
+.opts button.on{background:#1b1c20;border-color:#1b1c20;color:#fff}
+/* colours: soft tint of the real colour, the chosen one keeps its own colour */
+.opts button.sw{background:color-mix(in srgb,var(--c) 86%,#fff);color:var(--t);border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.opts button.sw.light{box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.opts button.sw:hover{border-color:#1b1c20}
+.opts button.sw.on{background:color-mix(in srgb,var(--c) 86%,#fff);color:var(--t);border-color:#1b1c20;box-shadow:0 0 0 2px #fff,0 0 0 4px #1b1c20}
+.opts button.sw .chk{background:var(--t)}.opts button.sw .chk::after{border-color:color-mix(in srgb,var(--c) 86%,#fff)}
+.stock.few{color:#a86a00}
+.desc{color:#3a3d46}
+/* sheets, drawer, menus, forms */
+.side,.drawer,.modal>*,.zoom{background:#fff;color:var(--ink)}
+input,select,textarea{background:#fff;color:#1b1c20;border-color:var(--line2)}
+.chips .chip{background:#fff;border:1px solid var(--line2);color:#1b1c20}.chips .chip.on{background:#1b1c20;color:#ffe033;border-color:#1b1c20}
+.tabbar{background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.tabbar a,.tabbar button{color:#5f6370}.tabbar a.on{color:#1b1c20}
+#footer{background:#1b1c20;color:#e9eaee}#footer a,#footer .muted{color:#c4c7cf}
+.toast{background:#1b1c20;color:#fff}
+/* trust strip (real information only) */
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-block:18px}
+.trust div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;font-weight:700;font-size:14px}
+.trust svg{width:26px;height:26px;flex:none;color:#1b1c20}
+.trust small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+/* gold used as text on white -> readable dark tones */
+.price b{color:#1b1c20;font-size:20px}
+.more,.sugg a b,.sugg .all,.btn-line:hover,.picked,.stock.few,.face b,.side-body>a.on{color:#1b1c20}
+.cat svg,.tr svg,.empty svg,.row-link>svg,.side-body svg{color:#1b1c20}
+.side-body>a.on{background:#fff4b3}
+.sec-h h2::after,.sec-h h1::after{background:#ffe033}
+.eyebrow{color:#1b1c20;background:#fff;border-color:#e0b800}
+.ph{background:radial-gradient(circle at 50% 38%,#ffffff,#eceef2 80%)}.ph svg{color:#b8bcc6;opacity:1}
+.card .body{justify-content:flex-start}
+.card .body .price{margin-top:auto}
+.po.on{background:#fff7c2}.tl div.on::before{box-shadow:0 0 0 5px rgba(245,196,0,.25)}
+.mx .nav::before{background:#1b1c20;box-shadow:none}
+.nav a.on{color:#ffe033!important}.mx .nav a.on{background:transparent}
+.mx .tabbar::before{background:#1b1c20;box-shadow:none}
+.trust{grid-template-columns:repeat(4,1fr)}
+@media(max-width:760px){.trust{grid-template-columns:repeat(2,1fr);gap:8px}.trust div{padding:10px;font-size:13px;gap:8px}.trust svg{width:22px;height:22px}.trust small{font-size:11px}}
+.hero{overflow:clip}

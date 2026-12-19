@@ -391,6 +391,7 @@ views.home = () => {
     <div class="hero-copy"><span class="eyebrow">${t('eyebrow')}</span><h1>${t('h1a')} <em>${t('h1b')}</em><br>${t('h1c')}</h1><p>${t('heroP')}</p>
       <div class="cta"><a class="btn btn-gold" href="#/shop">${t('shopNow')}</a><a class="btn btn-line" href="#/shop?offers=1">${t('discover')}</a></div></div>
     ${heroStage()}</div></section>
+  <div class="wrap trust rv">${[['wallet', 'الدفع عند الاستلام', 'لا تدفع قبل أن تستلم', 'Paiement à la livraison', 'Payez à la réception'], ['truck', 'توصيل داخل موريتانيا', 'حسب منطقتك عند الطلب', 'Livraison en Mauritanie', 'Selon votre zone'], ['shield', 'تتبّع طلبك', 'برقم الطلب والهاتف', 'Suivi de commande', 'Avec numéro et téléphone'], ['chat', 'خدمة عبر واتساب', 'نرد على استفساراتك', 'Service WhatsApp', 'Nous répondons à vos questions']].map(x => `<div>${ico(x[0] in IC ? x[0] : 'shield')}<span>${S.lang === 'fr' ? x[3] : x[1]}<small>${S.lang === 'fr' ? x[4] : x[2]}</small></span></div>`).join('')}</div>
   ${S.cats.length ? `<section class="sec tight"><div class="wrap"><div class="sec-h rv"><h2>${t('cats')}</h2></div><div class="cats rv">${S.cats.map((c, i) => { const n = S.products.filter(p => p.category_id === c.id).length; return `<a class="cat" style="--i:${i}" href="#/shop?cat=${esc(c.slug)}">${ico(catIcon(c.slug))}<span>${esc(nm(c))}</span>${n ? `<small>${t('results', { n })}</small>` : ''}</a>`; }).join('')}</div></div></section>` : ''}
   ${S.products.length ? '' : `<div class="wrap">${empty('bag', t('none'))}</div>`}
   ${section(t('best'), best, '#/shop?sort=best')}

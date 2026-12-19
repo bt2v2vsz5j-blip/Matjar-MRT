@@ -1,4 +1,4 @@
-:root{--ink:#17191d;--gold:#a8874c;--gold2:#e4cb94;--mist:#f4f2ee;--line:#e3e0d9;--muted:#646871;--danger:#c0392b;--ok:#1f7a52;--warn:#c98a1b}
+:root{--ink:#1b1c20;--gold:#c79b00;--gold2:#ffe033;--mist:#f3f4f6;--line:#e3e5ea;--muted:#5f6370;--danger:#d93a2f;--ok:#12805c;--warn:#c98a1b}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'AlanSans',system-ui,sans-serif;background:var(--mist);color:var(--ink);line-height:1.55}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}input,select,textarea{font:inherit;color:inherit}
