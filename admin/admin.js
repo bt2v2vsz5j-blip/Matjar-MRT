@@ -192,7 +192,7 @@ function productForm(p) {
     e.preventDefault(); const f = e.target, btn = $('#psv'), pe = $('#pe'); pe.innerHTML = ''; btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
     const list = (s) => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
     const colorImages = {};
-    $('#pim').querySelectorAll('[data-image-url]').forEach(card => {
+    $('#pim').querySelectorAll('[data-image-url]:not([data-image-url=""])').forEach(card => {
       const color = card.querySelector('[data-image-color]')?.value;
       if (color) (colorImages[color] ||= []).push(card.dataset.imageUrl);
     });
