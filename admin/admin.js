@@ -283,6 +283,7 @@ function productForm(p) {
   });
   $('#pfiles').addEventListener('change', async () => {
     $('#pim').querySelectorAll('[data-file-index]').forEach(el => el.remove());
+    $('#pim').parentElement.querySelector('.auto-color-note')?.remove();
     const files=[...$('#pfiles').files],detected=await Promise.all(files.map(detectImageColor));
     const field=$('#pf [name="colors"]'),existing=colorsNow(),resolved=detected.map(name=>{
       if(!name)return '';
