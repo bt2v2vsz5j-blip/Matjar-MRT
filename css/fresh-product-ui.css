@@ -279,3 +279,56 @@ body{background:#f4fbfa;color:#203b3a}
   .product .opts.sizes button{min-width:24px!important;min-height:25px!important}
   .product .pinfo .price b{font-size:21px!important}
 }
+
+
+/* Color choices: soft tinted tiles with a clearly visible true-color swatch */
+.product .opts.colors{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+.product .opts.colors button.sw{
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:7px!important;min-width:0!important;min-height:32px!important;
+  padding:5px 9px!important;border:1px solid rgba(77,105,99,.18)!important;
+  border-radius:9px!important;
+  background:color-mix(in srgb,var(--c) 19%,#fff)!important;
+  color:#304440!important;
+  box-shadow:none!important;
+  font-size:11px!important;font-weight:650!important;line-height:1.25!important;
+  white-space:nowrap!important;transform:none!important;
+}
+.product .opts.colors button.sw .chk{
+  display:inline-block!important;flex:0 0 13px!important;
+  width:13px!important;height:13px!important;border-radius:4px!important;
+  background:var(--c)!important;
+  border:1px solid rgba(25,45,40,.18)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)!important;
+}
+.product .opts.colors button.sw .chk::after{display:none!important;content:none!important}
+.product .opts.colors button.sw.light .chk{border-color:rgba(25,45,40,.24)!important}
+.product .opts.colors button.sw:hover{
+  background:color-mix(in srgb,var(--c) 26%,#fff)!important;
+  border-color:color-mix(in srgb,var(--c) 58%,#9aada7)!important;
+  transform:translateY(-1px)!important;
+}
+.product .opts.colors button.sw.on{
+  background:color-mix(in srgb,var(--c) 25%,#fff)!important;
+  color:#203b3a!important;
+  border:2px solid #0f9f98!important;
+  padding:4px 8px!important;
+  box-shadow:0 0 0 2px rgba(15,159,152,.12)!important;
+}
+.product .opts.colors button.sw.on .chk{
+  outline:2px solid rgba(15,159,152,.28)!important;outline-offset:1px!important;
+}
+@media(max-width:760px){
+  .product .opts.colors{gap:5px!important}
+  .product .opts.colors button.sw{
+    min-height:29px!important;padding:4px 7px!important;
+    gap:5px!important;font-size:10px!important;border-radius:8px!important;
+  }
+  .product .opts.colors button.sw .chk{width:11px!important;height:11px!important;flex-basis:11px!important}
+  .product .opts.colors button.sw.on{padding:3px 6px!important}
+}
+@media(max-width:390px){
+  .product .opts.colors button.sw{min-height:27px!important;padding:3px 6px!important;font-size:9px!important}
+  .product .opts.colors button.sw .chk{width:10px!important;height:10px!important;flex-basis:10px!important}
+  .product .opts.colors button.sw.on{padding:2px 5px!important}
+}
