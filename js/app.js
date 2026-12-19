@@ -425,32 +425,53 @@ function renderBadges() {
   const n = { cart: S.cart.reduce((a, l) => a + l.qty, 0), fav: S.favs.size };
   document.querySelectorAll('[data-count]').forEach(b => { const v = n[b.dataset.count]; b.hidden = !v; b.textContent = v; });
 }
+function showRouteError(error) {
+  const app = $('#app');
+  const detail = error && (error.message || String(error));
+  console.error('[Matjar route]', error);
+  app.innerHTML = `<section class="wrap page" role="alert" style="padding:36px 18px;text-align:center;min-height:42vh">
+    <div class="empty">${ico('shield')}<h2>${S.lang === 'fr' ? 'Impossible de charger la boutique' : 'تعذّر عرض المتجر'}</h2>
+    <p>${S.lang === 'fr' ? 'Une erreur est survenue pendant le chargement.' : 'حدث خطأ أثناء تجهيز الصفحة. أعد المحاولة.'}</p>
+    <button class="btn btn-gold btn-sm" id="routeRetry">${t('retry')}</button>
+    <details style="margin:18px auto;max-width:560px;text-align:start;direction:ltr"><summary style="cursor:pointer">Technical details</summary><code style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:12px">${esc(detail || 'Unknown rendering error')}</code></details>
+    </div></section>`;
+  $('#routeRetry').onclick = () => route();
+}
 async function route() {
   const seq = ++routeSeq, app = $('#app'), raw = here().slice(1), [path, qs] = raw.split('?'), q = new URLSearchParams(qs || ''), seg = path.split('/').filter(Boolean);
-  closeAll(); stopRing?.(); stopRing = null; renderChrome();
-  if (!S.ready) {
-    app.innerHTML = `<div class="wrap page" aria-busy="true">${skeleton(8)}</div>`;
-    try { await load(); } catch (e) { app.innerHTML = `<div class="empty">${ico('shield')}<p>${t('loadFail')}</p><button class="btn btn-gold btn-sm" id="retry">${t('retry')}</button></div>`; $('#retry').onclick = route; return; }
-    if (seq !== routeSeq) return; renderChrome();
+  try {
+    closeAll(); stopRing?.(); stopRing = null; renderChrome();
+    if (!S.ready) {
+      app.innerHTML = `<div class="wrap page" aria-busy="true">${skeleton(8)}</div>`;
+      await load();
+      if (seq !== routeSeq) return;
+      renderChrome();
+    }
+    let html;
+    switch (seg[0]) {
+      case undefined: html = views.home(); break; case 'shop': html = views.shop(q); break; case 'product': html = views.product(seg[1]); break;
+      case 'favorites': html = views.favorites(); break; case 'track': html = views.track(); break; case 'order': html = views.order(seg[1] || ''); break; case 'policies': html = views.policies(); break;
+      case 'account': html = views.account(); break; case 'contact': html = views.contact(); break;
+      default: html = empty('bag', t('home404'), '#/', t('home'));
+    }
+    const swap = () => {
+      app.innerHTML = html; app.classList.remove('pt'); void app.offsetWidth; app.classList.add('pt'); scrollTo({ top: 0, behavior: 'instant' });
+      const p = seg[0] === 'product' && pById(seg[1]);
+      document.title = p ? nm(p) + ' | Matjar-MRT' : 'Matjar-MRT | ' + (S.lang === 'fr' ? 'Boutique en ligne en Mauritanie' : 'المنصة الموريتانية للتسوق الإلكتروني');
+      if (seg[0] === 'shop') { const sort = $('#fSort'); if (sort) { sort.value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(sel => $(sel)?.addEventListener('input', f)); f(); } }
+      if (seg[0] === undefined) initHero();
+      if (seg[0] === 'track' && $('#trForm')) $('#trForm').onsubmit = doTrack;
+      if (p) { if ((p.options?.colors?.length || 0) > 1 && imgs(p).length) cmFor(p.id); initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
+      initReveal();
+    };
+    if (window.MRTMotion) {
+      try { await window.MRTMotion.swap(swap); }
+      catch (motionError) { console.warn('[Matjar motion fallback]', motionError); swap(); }
+    } else swap();
+  } catch (error) {
+    if (seq !== routeSeq) return;
+    showRouteError(error);
   }
-  let html;
-  switch (seg[0]) {
-    case undefined: html = views.home(); break; case 'shop': html = views.shop(q); break; case 'product': html = views.product(seg[1]); break;
-    case 'favorites': html = views.favorites(); break; case 'track': html = views.track(); break; case 'order': html = views.order(seg[1] || ''); break; case 'policies': html = views.policies(); break;
-    case 'account': html = views.account(); break; case 'contact': html = views.contact(); break;
-    default: html = empty('bag', t('home404'), '#/', t('home'));
-  }
-  const swap = () => {
-    app.innerHTML = html; app.classList.remove('pt'); void app.offsetWidth; app.classList.add('pt'); scrollTo({ top: 0, behavior: 'instant' });
-    const p = seg[0] === 'product' && pById(seg[1]);
-    document.title = p ? nm(p) + ' | Matjar-MRT' : 'Matjar-MRT | ' + (S.lang === 'fr' ? 'Boutique en ligne en Mauritanie' : 'المنصة الموريتانية للتسوق الإلكتروني');
-    if (seg[0] === 'shop') { $('#fSort').value = ['new', 'best', 'low', 'high'].includes(q.get('sort')) ? q.get('sort') : 'new'; const f = () => fillShop(q); ['#fSort', '#fMin', '#fMax', '#fQ'].forEach(s => $(s).addEventListener('input', f)); f(); }
-    if (seg[0] === undefined) initHero();
-    if (seg[0] === 'track') $('#trForm').onsubmit = doTrack;
-    if (p) { if ((p.options?.colors?.length || 0) > 1 && imgs(p).length) cmFor(p.id); initSwipe(); document.querySelectorAll('.opts').forEach(g => { const b = g.querySelectorAll('button'); if (b.length === 1) pick(b[0]); }); }
-    initReveal();
-  };
-  if (window.MRTMotion) await window.MRTMotion.swap(swap); else swap();
 }
 function initSwipe() {
   const main = $('#gMain'), thumbs = [...document.querySelectorAll('.thumbs button')]; if (thumbs.length < 2) return;
