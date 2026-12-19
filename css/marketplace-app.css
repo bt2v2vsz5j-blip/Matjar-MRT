@@ -150,3 +150,24 @@ body{background:var(--market-bg);color:var(--market-ink)}
  .market-primary,.market-secondary{padding:8px 9px;font-size:9px}
  .home-category-section .market-wrap{width:calc(100% - 20px)}
 }
+
+
+/* Neutral, inclusive retail palette: deep blue + warm sand */
+:root{--market-rose:#eaf0f6;--market-lilac:#f1eee7;--market-sage:#e9edf0;--market-accent:#526f8d;--market-ink-soft:#303b47}
+.home-category-link.blue,.home-category-section.blue{background:#eaf0f6}
+.home-category-link.sand,.home-category-section.sand{background:#f1eee7}
+.home-category-link.slate,.home-category-section.slate{background:#e9edf0}
+.home-category-link{color:#354252}
+.home-category-link span{color:#52677c}
+.home-category-link:hover{box-shadow:0 6px 18px #34495e12}
+.home-discovery-title>span,.market-eyebrow{color:#58738d}
+.home-category-heading>a{color:#52677c}
+.home-product-sale{background:#526f8d}
+.home-product-price b{color:#344c63}
+.home-buy{background:#526f8d;color:#fff}
+.home-buy:hover{background:#405c78}
+.home-fav.on svg{fill:#718ba5;stroke:#718ba5}
+.market-hero-grid{background:linear-gradient(115deg,#eaf0f6 0%,#f3f0e9 58%,#e9edf0 100%)}
+.market-hero h1{color:#303b47}.market-hero h1 em{color:#526f8d}
+.market-primary{background:#526f8d;color:#fff}
+.market-secondary{background:rgba(255,255,255,.8);color:#405366;border:1px solid #d9e0e7}
