@@ -96,3 +96,7 @@ tr.click{cursor:pointer}tr.click:hover{background:#faf8f4}
   .main{padding:12px}
 }
 @media(min-width:801px){.product-row-expand{display:none}.product-row-actions{padding:0 10px 10px}}
+
+.admin-scrim{display:none;position:fixed;inset:0;background:rgba(15,25,24,.48);z-index:35}
+.admin-scrim.open{display:block}
+@media(max-width:800px){.side{z-index:40!important;box-shadow:0 12px 38px rgba(0,0,0,.22)}.side.open{transform:none!important}}
