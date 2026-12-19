@@ -1,0 +1,62 @@
+/* Trial: department-store layout (dark header with wide search, white product tiles with
+   image on white, bold price, yellow add-to-cart / orange buy-now). Only look, no logic. */
+body{background:#eef0f2;color:#0f1111}
+/* header */
+.hdr{background:#0e2a2b!important;border-bottom:0;box-shadow:none}
+.hdr .brand,.hdr .ib,.hdr .brand *{color:#fff}
+.hdr .ib:hover{background:rgba(255,255,255,.12)}
+.search{background:#fff!important;border:2px solid #ffc400;border-radius:10px;box-shadow:none}
+.search input{color:#0f1111}.search svg{color:#0e2a2b}
+.nav{background:#173d3e!important;border-radius:0;box-shadow:none}
+.nav a{background:transparent!important;color:#e8f3f2;font-weight:600;border-radius:6px}
+.nav a:hover{background:rgba(255,255,255,.12)!important;color:#fff}
+.nav a.on{background:transparent!important;color:#ffc400!important;box-shadow:inset 0 -3px #ffc400;border-radius:0}
+.mx .nav::before{display:none}
+/* tiles: equal size, product shown whole on white */
+.card{background:#fff;border:1px solid #dde1e4;border-radius:10px;box-shadow:none;transform:none!important;display:flex;flex-direction:column;height:100%;overflow:hidden}
+.card:hover{box-shadow:0 4px 14px rgba(15,17,17,.16);border-color:#c7ccd0}
+.pic{aspect-ratio:1/1!important;background:#fff!important;border-bottom:0}
+.pic img{object-fit:contain;padding:8px;background:#fff}
+.pic .ph,.pic>svg{background:#fff}
+.body{padding:8px 12px 12px;gap:4px;display:flex;flex-direction:column;flex:1}
+.pbrand{font-size:12px;color:#007185;font-weight:600}
+.body h3{font-size:14px;font-weight:500;line-height:1.35;min-height:2.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#0f1111}
+.body h3 a:hover{color:#c7511f}
+.price b{font-size:21px;font-weight:700;color:#0f1111}
+.price s,.price del{font-size:13px;color:#565959}
+.price .off,.tag.sale{background:#cc0c39;color:#fff}
+.body .price{margin-top:auto}
+.tag{border-radius:4px;font-weight:700}.tag.new{background:#e6f4f1;color:#0e2a2b}
+.heart{background:#fff;color:#0f1111;border:1px solid #dde1e4;box-shadow:none}
+.few,.stock.few{color:#b12704;font-weight:600}
+/* buttons: add = yellow, buy = orange */
+.btn-gold,.btn.btn-gold{background:#ffd814;color:#0f1111;border:1px solid #fcd200;border-radius:999px;box-shadow:none;font-weight:600}
+.btn-gold:hover{background:#f7ca00}
+.btn-line{background:#fff;color:#0f1111;border:1px solid #d5d9d9;border-radius:999px}
+.buy .btn-gold{background:#ffa41c;border-color:#ff8f00}.buy .btn-gold:hover{background:#fa8900}
+.buy .btn-line{background:#ffd814;border-color:#fcd200}.buy .btn-line:hover{background:#f7ca00}
+/* product page: gallery | details | buy box */
+.pp{align-items:start}
+.gal .main{background:#fff;border:1px solid #dde1e4;border-radius:10px;box-shadow:none}
+.zb img{object-fit:contain}
+.thumbs button{background:#fff;border:1px solid #d5d9d9;border-radius:8px}
+.thumbs button.on{border-color:#e77600;box-shadow:0 0 0 2px rgba(231,119,0,.25)}
+.pinfo,.sel,.buy{background:#fff;border:1px solid #dde1e4;border-radius:10px;box-shadow:none}
+.pinfo h1{font-size:clamp(20px,2.4vw,26px);font-weight:600;color:#0f1111}
+.pinfo .price b{font-size:clamp(30px,4.2vw,38px);color:#0f1111}
+.pinfo .price .off{color:#cc0c39;background:transparent;font-size:20px}
+.stock{color:#007600;font-weight:600}.stock.few{color:#b12704}
+.opt>b{color:#0f1111}
+.opts button{background:#fff;border:1px solid #d5d9d9;color:#0f1111;border-radius:8px}
+.opts button:hover{background:#f7fafa;border-color:#0f1111}
+.opts button.on{background:#fff;border:2px solid #e77600;box-shadow:0 0 0 2px rgba(231,119,0,.2);color:#0f1111}
+/* colour swatches: soft tint of its own colour */
+.opts button.sw{background:color-mix(in srgb,var(--c) 86%,#fff);color:var(--t);border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.opts button.sw.on{border-color:#e77600;box-shadow:0 0 0 2px #fff,0 0 0 4px #e77600}
+.footer,#footer{background:#0e2a2b;color:#dbe7e6}
+@media(min-width:900px){.pp{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.pinfo .price b,.pinfo .price b *{color:#0f1111!important}
+.pinfo .pbrand,.pbrand.big{color:#007185!important}
+.buy .btn.btn-gold{background:#ffa41c!important;color:#0f1111!important;border:1px solid #ff8f00!important;box-shadow:none!important}
+.buy .btn.btn-line{background:#ffd814!important;border:1px solid #fcd200!important}
+.pinfo .off,.pinfo .price .tag{background:#fff!important;color:#cc0c39!important;padding:0;font-size:18px}
