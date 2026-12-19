@@ -155,6 +155,13 @@ async function products() {
 }
 function productForm(p) {
   const imgs = p ? (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order) : [];
+  const colorImages = p?.options?.color_images || {};
+  const colorsNow = () => ($('#pf [name="colors"]')?.value || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
+  const imageRow = (url, id, color = '', fileIndex = null) => {
+    const choices = colorsNow().map(c => `<option value="${esc(c)}" ${c === color ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    return `<div data-image-url="${id ? esc(url) : ''}" ${id ? `data-image-id="${id}"` : ''} ${fileIndex !== null ? `data-file-index="${fileIndex}"` : ''}><img src="${esc(url)}" alt=""><label class="image-color">لون الصورة<select class="fld" data-image-color><option value="">غير مرتبط بلون</option>${choices}</select></label>${id ? `<button type="button" data-di="${id}">✕</button>` : '<small>صورة جديدة</small>'}</div>`;
+  };
+  const savedColor = (url) => Object.entries(colorImages).find(([, urls]) => Array.isArray(urls) && urls.includes(url))?.[0] || '';
   modal(`<h3>${p ? 'تعديل منتج' : 'منتج جديد'}<button class="btn line sm" data-x>✕</button></h3>
   <form class="form" id="pf"><label>الاسم (عربي)<input class="fld" name="name_ar" required value="${esc(p?.name_ar)}"></label><label>الاسم (فرنسي — اختياري)<input class="fld" name="name_fr" value="${esc(p?.name_fr)}"></label>
   <label>اسم الماركة أو المجموعة (اختياري — مثال: جولدن كوليكشن)<input class="fld" name="brand" list="brandlist" maxlength="60" autocomplete="off" value="${esc(p?.options?.brand)}"><datalist id="brandlist">${(A.brands || []).map(b => `<option value="${esc(b)}">`).join('')}</datalist></label>
@@ -165,15 +172,32 @@ function productForm(p) {
   <label>المقاسات (مفصولة بفاصلة)<input class="fld" name="sizes" value="${esc((p?.options?.sizes || []).join(','))}"></label><label>الألوان (مفصولة بفاصلة)<input class="fld" name="colors" value="${esc((p?.options?.colors || []).join(','))}"></label>
   <label>حد تنبيه المخزون<input class="fld" name="low_stock_threshold" type="number" min="0" value="${p?.low_stock_threshold ?? 5}"></label></div>
   <div class="chk"><label><input type="checkbox" name="is_active" ${!p || p.is_active ? 'checked' : ''}> معروض للبيع</label><label><input type="checkbox" name="is_featured" ${p?.is_featured ? 'checked' : ''}> مميز</label><label><input type="checkbox" name="is_bestseller" ${p?.is_bestseller ? 'checked' : ''}> الأكثر مبيعاً</label></div>
-  <label>الصور (يمكن اختيار عدة صور)<input class="fld" type="file" id="pfiles" accept="image/*" multiple style="padding-top:9px"></label><div class="imgs" id="pim">${imgs.map(i => `<div><img src="${esc(i.url)}" alt=""><button type="button" data-di="${i.id}">✕</button></div>`).join('')}</div>
+  <label>الصور (يمكن اختيار عدة صور)<input class="fld" type="file" id="pfiles" accept="image/*" multiple style="padding-top:9px"></label><p class="muted">اربط كل صورة باللون المطابق لها؛ عند اختيار اللون في المتجر ستظهر صوره فقط.</p><div class="imgs" id="pim">${imgs.map(i => imageRow(i.url, i.id, savedColor(i.url))).join('')}</div>
   <div id="pe"></div><button class="btn gold" id="psv">حفظ</button></form>`);
+  $('#pf [name="colors"]').addEventListener('input', () => {
+    const choices = colorsNow();
+    $('#pim').querySelectorAll('[data-image-color]').forEach(sel => {
+      const current = sel.value;
+      sel.innerHTML = '<option value="">غير مرتبط بلون</option>' + choices.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (choices.includes(current)) sel.value = current;
+    });
+  });
+  $('#pfiles').addEventListener('change', () => {
+    $('#pim').querySelectorAll('[data-file-index]').forEach(el => el.remove());
+    [...$('#pfiles').files].forEach((file, i) => $('#pim').insertAdjacentHTML('beforeend', imageRow(URL.createObjectURL(file), null, '', i)));
+  });
   $('#modal').onclick = async (e) => { if (e.target.id === 'modal' || e.target.closest('[data-x]')) return closeModal();
     const di = e.target.closest('[data-di]'); if (di) { const { error } = await sb.from('product_images').delete().eq('id', di.dataset.di); if (error) return toast(errMsg(error), true); di.parentElement.remove(); } };
   $('#pf').onsubmit = async (e) => {
     e.preventDefault(); const f = e.target, btn = $('#psv'), pe = $('#pe'); pe.innerHTML = ''; btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
     const list = (s) => s.split(/[,،]/).map(x => x.trim()).filter(Boolean);
+    const colorImages = {};
+    $('#pim').querySelectorAll('[data-image-url]').forEach(card => {
+      const color = card.querySelector('[data-image-color]')?.value;
+      if (color) (colorImages[color] ||= []).push(card.dataset.imageUrl);
+    });
     const row = { name_ar: f.name_ar.value.trim(), name_fr: f.name_fr.value.trim() || null, description_ar: f.description_ar.value.trim() || null, category_id: f.category_id.value || null, stock: +f.stock.value, price: +f.price.value,
-      sale_price: f.sale_price.value ? +f.sale_price.value : null, low_stock_threshold: +f.low_stock_threshold.value, options: (() => { const o = { ...(p?.options || {}), sizes: list(f.sizes.value), colors: list(f.colors.value) }, b = f.brand.value.trim().replace(/\s+/g, ' '); if (b) o.brand = b; else delete o.brand; return o; })(),
+      sale_price: f.sale_price.value ? +f.sale_price.value : null, low_stock_threshold: +f.low_stock_threshold.value, options: (() => { const o = { ...(p?.options || {}), sizes: list(f.sizes.value), colors: list(f.colors.value), color_images: colorImages }, b = f.brand.value.trim().replace(/\s+/g, ' '); if (b) o.brand = b; else delete o.brand; return o; })(),
       is_active: f.is_active.checked, is_featured: f.is_featured.checked, is_bestseller: f.is_bestseller.checked, is_demo: false };
     try {
       if (row.sale_price != null && row.sale_price >= row.price) throw new Error('سعر الخصم يجب أن يكون أقل من السعر');
@@ -181,13 +205,19 @@ function productForm(p) {
       if (id) { const { error } = await sb.from('products').update(row).eq('id', id); if (error) throw error; }
       else { const { data, error } = await sb.from('products').insert(row).select('id').single(); if (error) throw error; id = data.id; }
       const files = [...$('#pfiles').files]; let n = imgs.length;
-      for (const file of files) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
         if (file.size > 5 * 1024 * 1024) throw new Error('الصورة أكبر من 5MB: ' + file.name);
         const path = `${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
         const up = await sb.storage.from('product-images').upload(path, file, { cacheControl: '31536000', contentType: file.type }); if (up.error) throw up.error;
         const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
         const { error } = await sb.from('product_images').insert({ product_id: id, url, sort_order: n++ }); if (error) throw error;
+        const color = $('#pim').querySelector(`[data-file-index="${i}"] [data-image-color]`)?.value;
+        if (color) (colorImages[color] ||= []).push(url);
       }
+      row.options.color_images = colorImages;
+      const { error: mapError } = await sb.from('products').update({ options: row.options }).eq('id', id);
+      if (mapError) throw mapError;
       toast('تم الحفظ'); closeModal(); products();
     } catch (er) { pe.innerHTML = `<div class="err">${esc(errMsg(er))}</div>`; btn.disabled = false; btn.textContent = 'حفظ'; }
   };
