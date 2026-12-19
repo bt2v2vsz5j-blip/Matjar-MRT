@@ -156,7 +156,10 @@ async function products() {
 function productForm(p) {
   const imgs = p ? (p.product_images || []).slice().sort((a, b) => a.sort_order - b.sort_order) : [];
   const colorImages = p?.options?.color_images || {};
-  const colorsNow = () => ($('#pf [name="colors"]')?.value || '').split(/[,،]/).map(x => x.trim()).filter(Boolean);
+  const colorsNow = () => {
+    const field = $('#pf [name="colors"]');
+    return field ? field.value.split(/[,،]/).map(x => x.trim()).filter(Boolean) : (p?.options?.colors || []);
+  };
   const imageRow = (url, id, color = '', fileIndex = null) => {
     const choices = colorsNow().map(c => `<option value="${esc(c)}" ${c === color ? 'selected' : ''}>${esc(c)}</option>`).join('');
     return `<div data-image-url="${id ? esc(url) : ''}" ${id ? `data-image-id="${id}"` : ''} ${fileIndex !== null ? `data-file-index="${fileIndex}"` : ''}><img src="${esc(url)}" alt=""><label class="image-color">لون الصورة<select class="fld" data-image-color><option value="">غير مرتبط بلون</option>${choices}</select></label>${id ? `<button type="button" data-di="${id}">✕</button>` : '<small>صورة جديدة</small>'}</div>`;
