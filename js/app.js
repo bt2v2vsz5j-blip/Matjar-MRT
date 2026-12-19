@@ -404,6 +404,24 @@ views.home = () => {
   <section class="market-benefits"><div class="market-wrap market-benefit-grid"><div>${ico('cash')}<b>الدفع عند الاستلام</b><span>ادفع بعد وصول طلبك</span></div><div>${ico('truck')}<b>توصيل واضح</b><span>التكلفة قبل التأكيد</span></div><div>${ico('phone')}<b>طلب سريع</b><span>دون إنشاء حساب</span></div><div>${ico('shield')}<b>تأكيد هاتفي</b><span>نتواصل معك لتأكيد الطلب</span></div></div></section>`;
 };
 
+/* ---------- contact links ---------- */
+const contactLinks = () => {
+  const i = storeInfo(), wa = String(i.whatsapp || '').replace(/\\D/g, '');
+  return [
+    wa && [`https://wa.me/${wa}`, 'chat', t('whatsapp'), i.whatsapp],
+    i.phone && [`tel:${String(i.phone).replace(/[^+\\d]/g, '')}`, 'phone', t('call'), i.phone],
+    i.email && [`mailto:${i.email}`, 'chat', t('email'), i.email],
+    i.instagram && [i.instagram, 'user', 'Instagram', ''],
+    i.facebook && [i.facebook, 'user', 'Facebook', '']
+  ].filter(Boolean);
+};
+views.contact = () => {
+  const links = contactLinks();
+  return `<div class="wrap page narrow"><div class="sec-h"><h1>${t('contactUs')}</h1></div>${links.length
+    ? `<div class="panel links">${links.map(([url, , label, value]) => `<a class="row-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${label}${value ? `<small dir="ltr">${esc(value)}</small>` : ''}</span></a>`).join('')}</div>`
+    : empty('bag', t('noContact'))}</div>`;
+};
+
 /* ---------- router ---------- */
 let routeSeq = 0, revealIO = null;
 function renderChrome() {
