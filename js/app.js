@@ -46,8 +46,8 @@ Object.assign(T.fr, { allProducts: 'Tous les produits', catsNav: 'Catégories', 
   results: '{n} produit(s)', reset: 'Effacer les filtres', price: 'Prix', inStock: 'En stock', zoomIn: 'Agrandir l’image', prev: 'Précédent', next: 'Suivant', browse: 'Voir les produits', drag: 'Glissez pour faire tourner',
   feeZone: 'Selon la zone', savedT: 'Vos informations sur cet appareil', savedNone: 'Rien d’enregistré. Vos informations le seront à la première commande.', clear: 'Effacer', cleared: 'Informations effacées', lastOrder: 'Dernière commande', noAccount: 'Aucun compte n’est nécessaire pour acheter.', quick: 'Accès rapide', lang: 'العربية', whatsapp: 'WhatsApp', call: 'Appeler', email: 'E-mail', noContact: 'Aucun contact pour le moment.', qtyMax: 'Quantité maximale disponible', picks: 'En boutique',
   s3d: 'Nom et téléphone' });
-Object.assign(T.ar, { browseProducts:'تصفّح المنتجات', categoryBrowse:'تصفّح القسم', productCount:'{n} منتج', stripCod:'الدفع عند الاستلام', stripFast:'طلب سريع', stripAll:'منتجات متنوعة للجميع', heroEyebrow:'MATJAR MRT • وجهتك للتسوق', heroTitle:'كل ما تبحث عنه', heroTitle2:'في مكان واحد', heroText:'اكتشف تشكيلة متنوعة من الملابس والعطور ومستحضرات التجميل والإكسسوارات والمزيد.', discoverOffers:'اكتشف العروض', shopEasy:'تسوّق بسهولة', browseCategories:'تصفّح الأقسام', featuredChoices:'اختيارات بأسعار مميزة', storeOffers:'عروض المتجر', allOffers:'كل العروض', benefitPay:'الدفع عند الاستلام', benefitPayDesc:'ادفع بعد وصول طلبك', benefitDelivery:'توصيل واضح', benefitDeliveryDesc:'التكلفة قبل التأكيد', benefitFast:'طلب سريع', benefitFastDesc:'دون إنشاء حساب', benefitPhone:'تأكيد هاتفي', benefitPhoneDesc:'نتواصل معك لتأكيد الطلب', save:'وفّر' });
-Object.assign(T.fr, { browseProducts:'Parcourir les produits', categoryBrowse:'Voir la catégorie', productCount:'{n} produit(s)', stripCod:'Paiement à la livraison', stripFast:'Commande rapide', stripAll:'Un choix varié pour tous', heroEyebrow:'MATJAR MRT • Votre destination shopping', heroTitle:'Tout ce que vous cherchez', heroTitle2:'au même endroit', heroText:'Découvrez une sélection de vêtements, parfums, cosmétiques, accessoires et bien plus.', discoverOffers:'Découvrir les offres', shopEasy:'Achetez facilement', browseCategories:'Parcourir les catégories', featuredChoices:'Nos sélections à prix avantageux', storeOffers:'Offres de la boutique', allOffers:'Toutes les offres', benefitPay:'Paiement à la livraison', benefitPayDesc:'Payez à la réception', benefitDelivery:'Livraison transparente', benefitDeliveryDesc:'Frais affichés avant validation', benefitFast:'Commande rapide', benefitFastDesc:'Sans créer de compte', benefitPhone:'Confirmation par téléphone', benefitPhoneDesc:'Nous vous appelons pour confirmer', save:'Économisez' });
+Object.assign(T.ar, { renderErrorTitle:'تعذّر عرض المتجر', renderErrorBody:'حدث خطأ أثناء تجهيز الصفحة. أعد المحاولة.', technicalDetails:'تفاصيل تقنية', browseProducts:'تصفّح المنتجات', categoryBrowse:'تصفّح القسم', productCount:'{n} منتج', stripCod:'الدفع عند الاستلام', stripFast:'طلب سريع', stripAll:'منتجات متنوعة للجميع', heroEyebrow:'MATJAR MRT • وجهتك للتسوق', heroTitle:'كل ما تبحث عنه', heroTitle2:'في مكان واحد', heroText:'اكتشف تشكيلة متنوعة من الملابس والعطور ومستحضرات التجميل والإكسسوارات والمزيد.', discoverOffers:'اكتشف العروض', shopEasy:'تسوّق بسهولة', browseCategories:'تصفّح الأقسام', featuredChoices:'اختيارات بأسعار مميزة', storeOffers:'عروض المتجر', allOffers:'كل العروض', benefitPay:'الدفع عند الاستلام', benefitPayDesc:'ادفع بعد وصول طلبك', benefitDelivery:'توصيل واضح', benefitDeliveryDesc:'التكلفة قبل التأكيد', benefitFast:'طلب سريع', benefitFastDesc:'دون إنشاء حساب', benefitPhone:'تأكيد هاتفي', benefitPhoneDesc:'نتواصل معك لتأكيد الطلب', save:'وفّر' });
+Object.assign(T.fr, { renderErrorTitle:'Impossible d’afficher la boutique', renderErrorBody:'Une erreur est survenue pendant le chargement. Réessayez.', technicalDetails:'Détails techniques', browseProducts:'Parcourir les produits', categoryBrowse:'Voir la catégorie', productCount:'{n} produit(s)', stripCod:'Paiement à la livraison', stripFast:'Commande rapide', stripAll:'Un choix varié pour tous', heroEyebrow:'MATJAR MRT • Votre destination shopping', heroTitle:'Tout ce que vous cherchez', heroTitle2:'au même endroit', heroText:'Découvrez une sélection de vêtements, parfums, cosmétiques, accessoires et bien plus.', discoverOffers:'Découvrir les offres', shopEasy:'Achetez facilement', browseCategories:'Parcourir les catégories', featuredChoices:'Nos sélections à prix avantageux', storeOffers:'Offres de la boutique', allOffers:'Toutes les offres', benefitPay:'Paiement à la livraison', benefitPayDesc:'Payez à la réception', benefitDelivery:'Livraison transparente', benefitDeliveryDesc:'Frais affichés avant validation', benefitFast:'Commande rapide', benefitFastDesc:'Sans créer de compte', benefitPhone:'Confirmation par téléphone', benefitPhoneDesc:'Nous vous appelons pour confirmer', save:'Économisez' });
 const S = { lang: store.get('lang', 'ar'), settings: {}, zones: [], cats: [], products: [], cart: store.get('cart', []), favs: new Set(store.get('favs', [])), ready: false };
 const t = (k, v) => { let s = (T[S.lang][k] ?? T.ar[k] ?? k); if (v) for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
 const nm = (o, f = 'name') => (S.lang === 'fr' && o[f + '_fr']) ? o[f + '_fr'] : o[f + '_ar'];
@@ -90,10 +90,13 @@ const COLOR_SRC = {
 const COLOR_MAP = new Map(); for (const hex in COLOR_SRC) for (const n of COLOR_SRC[hex].split('|')) COLOR_MAP.set(normC(n), hex);
 const MODS = { 'فاتح': .35, 'clair': .35, 'light': .35, 'غامق': -.35, 'foncé': -.35, 'fonce': -.35, 'dark': -.35 };
 const mixHex = (hex, k) => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), to = k > 0 ? 255 : 0, f = Math.abs(k); return '#' + v.map(c => Math.round(c + (to - c) * f).toString(16).padStart(2, '0')).join(''); };
+const colorAlias = (key) => [...COLOR_MAP.keys()]
+  .filter(alias => key === alias || key.startsWith(alias + ' ') || key.endsWith(' ' + alias))
+  .sort((a, b) => b.length - a.length)[0] || null;
 const hexOf = (n) => { // exact name first; tolerate Arabic definite articles and descriptive suffixes
   const raw = normC(n), k = raw.replace(/^ال(?=اسود|ابيض|احمر|ازرق|اخضر|اصفر|وردي|بني|رمادي)/, '');
   if (COLOR_MAP.has(k)) return COLOR_MAP.get(k);
-  const articleFree = k.replace(/^ال/, ''); if (COLOR_MAP.has(articleFree)) return COLOR_MAP.get(articleFree);
+  const alias = colorAlias(k); if (alias) return COLOR_MAP.get(alias);
   const parts = k.split(' '), mod = parts.find(w => MODS[w]); if (!mod) return null;
   const base = parts.filter(w => w !== mod).join(' '); return COLOR_MAP.has(base) ? mixHex(COLOR_MAP.get(base), MODS[mod]) : null;
 };
@@ -112,7 +115,7 @@ const colorLabel = (name) => {
   if (S.lang !== 'fr') return name;
   let key = normC(name).replace(/^ال(?=اسود|ابيض|احمر|ازرق|اخضر|اصفر|وردي|بني|رمادي)/, '');
   if (COLOR_FR[key]) return COLOR_FR[key];
-  const mapped = COLOR_MAP.get(key);
+  const mapped = COLOR_MAP.get(key) || COLOR_MAP.get(colorAlias(key));
   if (mapped) {
     for (const [ar, fr] of Object.entries(COLOR_FR)) if (COLOR_MAP.get(normC(ar)) === mapped) return fr;
   }
@@ -569,7 +572,7 @@ function showRouteError(error) {
     <div class="empty">${ico('shield')}<h2>${S.lang === 'fr' ? 'Impossible de charger la boutique' : 'تعذّر عرض المتجر'}</h2>
     <p>${S.lang === 'fr' ? 'Une erreur est survenue pendant le chargement.' : 'حدث خطأ أثناء تجهيز الصفحة. أعد المحاولة.'}</p>
     <button class="btn btn-gold btn-sm" id="routeRetry">${t('retry')}</button>
-    <details style="margin:18px auto;max-width:560px;text-align:start;direction:ltr"><summary style="cursor:pointer">Technical details</summary><code style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:12px">${esc(detail || 'Unknown rendering error')}</code></details>
+    <details style="margin:18px auto;max-width:560px;text-align:start;direction:ltr"><summary style="cursor:pointer">${t('technicalDetails')}</summary><code style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:12px">${esc(detail || 'Unknown rendering error')}</code></details>
     </div></section>`;
   $('#routeRetry').onclick = () => route();
 }
