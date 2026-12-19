@@ -88,7 +88,7 @@ const COLOR_SRC = {
   '#c9a24a': 'ذهبي|doré|dore|gold', '#c4c8cf': 'فضي|argent|silver', '#a46628': 'برونزي|bronze'
 };
 const COLOR_MAP = new Map(); for (const hex in COLOR_SRC) for (const n of COLOR_SRC[hex].split('|')) COLOR_MAP.set(normC(n), hex);
-const MODS = { 'فاتح': .35, 'clair': .35, 'light': .35, 'غامق': -.35, 'foncé': -.35, 'fonce': -.35, 'dark': -.35 };
+const MODS = { 'فاتح': .35, 'فاتحه': .35, 'clair': .35, 'claire': .35, 'light': .35, 'pale': .35, 'pâle': .35, 'غامق': -.35, 'داكن': -.35, 'داكنه': -.35, 'foncé': -.35, 'foncee': -.35, 'fonce': -.35, 'dark': -.35 };
 const mixHex = (hex, k) => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), to = k > 0 ? 255 : 0, f = Math.abs(k); return '#' + v.map(c => Math.round(c + (to - c) * f).toString(16).padStart(2, '0')).join(''); };
 const colorAlias = (key) => [...COLOR_MAP.keys()]
   .filter(alias => key === alias || key.startsWith(alias + ' ') || key.endsWith(' ' + alias))
@@ -569,8 +569,8 @@ function showRouteError(error) {
   const detail = error && (error.message || String(error));
   console.error('[Matjar route]', error);
   app.innerHTML = `<section class="wrap page" role="alert" style="padding:36px 18px;text-align:center;min-height:42vh">
-    <div class="empty">${ico('shield')}<h2>${S.lang === 'fr' ? 'Impossible de charger la boutique' : 'تعذّر عرض المتجر'}</h2>
-    <p>${S.lang === 'fr' ? 'Une erreur est survenue pendant le chargement.' : 'حدث خطأ أثناء تجهيز الصفحة. أعد المحاولة.'}</p>
+    <div class="empty">${ico('shield')}<h2>${t('renderErrorTitle')}</h2>
+    <p>${t('renderErrorBody')}</p>
     <button class="btn btn-gold btn-sm" id="routeRetry">${t('retry')}</button>
     <details style="margin:18px auto;max-width:560px;text-align:start;direction:ltr"><summary style="cursor:pointer">${t('technicalDetails')}</summary><code style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;font-size:12px">${esc(detail || 'Unknown rendering error')}</code></details>
     </div></section>`;
