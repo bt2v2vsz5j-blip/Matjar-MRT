@@ -372,32 +372,31 @@ const views = {};
 const section = (title, list, link, mode = 'grid', cls = '') => list.length ? `<section class="sec ${cls}"><div class="wrap"><div class="sec-h rv"><h2>${title}</h2>${link ? `<a class="more" href="${link}">${t('viewAll')}${ico('chev')}</a>` : ''}</div><div class="${mode} rv">${list.map(card).join('')}</div></div></section>` : '';
 const empty = (icon, text, href, label) => `<div class="empty">${ico(icon)}<p>${text}</p>${href ? `<a class="btn btn-gold btn-sm" href="${href}">${label}</a>` : ''}</div>`;
 
+const dealCard = (p, i = 0) => {
+  const im = imgs(p)[0], pct = Math.max(1, Math.round((1 - p.sale_price / p.price) * 100));
+  return `<article class="deal-card" style="--i:${Math.min(i,7)}">
+    <a class="deal-photo" href="#/product/${p.id}">${im ? `<img src="${esc(im)}" alt="${esc(nm(p))}" loading="lazy" decoding="async">` : placeholder(p)}<span class="deal-percent">-${pct}%</span></a>
+    <div class="deal-info"><a class="deal-name" href="#/product/${p.id}">${esc(nm(p))}</a><div class="deal-price"><b>${money(unit(p))}</b><s>${money(p.price)}</s></div><span class="deal-saving">وفّر ${money(p.price-unit(p))}</span><a class="deal-buy" href="#/product/${p.id}">تسوّق الآن</a></div>
+  </article>`;
+};
 views.home = () => {
   const live = S.products.filter(p => p.stock > 0);
-  const best = live.filter(p => p.is_bestseller || p.sold_count > 0).sort((a, b) => (b.is_bestseller - a.is_bestseller) || (b.sold_count - a.sold_count)).slice(0, 8);
-  const fresh = live.filter(isNew).slice(0, 10);
-  const sales = live.filter(p => p.sale_price).slice(0, 10);
-  const featured = live.filter(p => p.is_featured).slice(0, 10);
-  const liked = new Set([...S.favs, ...S.cart.map(l => l.pid)]);
-  const likedCats = new Set([...liked].map(id => pById(id)?.category_id));
-  const suggested = liked.size ? live.filter(p => likedCats.has(p.category_id) && !liked.has(p.id)).slice(0, 10) : [];
+  const sales = live.filter(p => p.sale_price && p.sale_price < p.price).sort((a,b) => (b.price-b.sale_price)-(a.price-a.sale_price)).slice(0,12);
+  const best = live.filter(p => p.is_bestseller || p.sold_count > 0).sort((a,b) => (b.is_bestseller-a.is_bestseller)||(b.sold_count-a.sold_count)).slice(0,10);
+  const fresh = live.filter(isNew).slice(0,10);
+  const featured = live.filter(p => p.is_featured).slice(0,10);
   const reviews = S.settings.reviews;
-  return `<section class="hero"><div class="wrap hero-in">
-    <div class="hero-copy"><span class="eyebrow">${t('eyebrow')}</span><h1>${t('h1a')} <em>${t('h1b')}</em><br>${t('h1c')}</h1><p>${t('heroP')}</p>
-      <div class="cta"><a class="btn btn-gold" href="#/shop">${t('shopNow')}</a><a class="btn btn-line" href="#/shop?offers=1">${t('discover')}</a></div></div>
-    ${heroStage()}</div></section>
-  ${S.cats.length ? `<section class="sec tight"><div class="wrap"><div class="sec-h rv"><h2>${t('cats')}</h2></div><div class="cats rv">${S.cats.map((c, i) => { const n = S.products.filter(p => p.category_id === c.id).length; return `<a class="cat" style="--i:${i}" href="#/shop?cat=${esc(c.slug)}">${ico(catIcon(c.slug))}<span>${esc(nm(c))}</span>${n ? `<small>${t('results', { n })}</small>` : ''}</a>`; }).join('')}</div></div></section>` : ''}
-  ${S.products.length ? '' : `<div class="wrap">${empty('bag', t('none'))}</div>`}
-  ${section(t('best'), best, '#/shop?sort=best')}
-  ${section(t('newT'), fresh, '#/shop', 'rail', 'alt')}
-  <section class="deal-ribbon"><div class="deal-ribbon-copy"><span class="deal-kicker">MATJAR MRT • عروض مختارة</span><h2>وفر أكثر مع عروض اليوم</h2><p>تخفيضات تظهر على المنتجات التي لها سعر عرض فعلي.</p></div><a class="deal-ribbon-action" href="#/shop?offers=1"><strong>${sales.length}</strong><span>منتجاً عليه عرض</span><b>اكتشف العروض ←</b></a></section>${section(t('offersT'), sales, '#/shop?offers=1', 'rail')}
-  ${live.length ? `<section class="promo"><div class="wrap"><div class="promo-in rv"><span class="eyebrow">${t('promoK')}</span><h2>${t('promoT')}</h2><p>${t('promoP')}</p><a class="btn btn-gold" href="#/shop">${t('shopNow')}</a></div></div></section>` : ''}
-  ${section(t('allProducts'), live, '#/shop', 'grid', 'all-products')}
-  ${section(t('featuredT'), featured, '#/shop', 'rail')}
-  ${section(t('suggestedT'), suggested, null, 'rail', 'alt')}
-  <section class="sec"><div class="wrap"><div class="sec-h rv"><h2>${t('why')}</h2></div><div class="trust rv">${[['cash', 'w1'], ['phone', 'w2'], ['truck', 'w3'], ['shield', 'w4']].map(([i, k]) => `<div class="tr">${ico(i)}<div><b>${t(k)}</b><span>${t(k + 'd')}</span></div></div>`).join('')}</div></div></section>
-  <section class="sec alt"><div class="wrap"><div class="sec-h rv"><h2>${t('how')}</h2></div><div class="steps rv">${[1, 2, 3, 4].map(i => `<div class="st"><b>${t('s' + i)}</b><span>${t('s' + i + 'd')}</span></div>`).join('')}</div></div></section>
-  ${Array.isArray(reviews) && reviews.length ? `<section class="sec"><div class="wrap"><div class="sec-h rv"><h2>${S.lang === 'fr' ? 'Avis clients' : 'آراء العملاء'}</h2></div><div class="steps rv">${reviews.map(r => `<div class="st plain"><b>${esc(r.name)}</b><span>${esc(r.text)}</span></div>`).join('')}</div></div></section>` : ''}`;
+  return `
+  <div class="market-strip"><div class="market-strip-in"><span>تسوّق بسهولة</span><i></i><span>الدفع عند الاستلام</span><i></i><span>عروض ومنتجات جديدة</span></div></div>
+  ${S.cats.length ? `<section class="market-categories"><div class="market-wrap"><div class="market-cat-scroll">${S.cats.map((c,i)=>{const n=S.products.filter(p=>p.category_id===c.id).length;return `<a class="market-cat" style="--i:${i}" href="#/shop?cat=${esc(c.slug)}"><span class="market-cat-icon">${ico(catIcon(c.slug))}</span><b>${esc(nm(c))}</b><small>${n} منتج</small></a>`;}).join('')}</div></div></section>` : ''}
+  <section class="market-hero"><div class="market-wrap market-hero-grid"><div class="market-hero-copy"><span class="market-eyebrow">MATJAR MRT • اختيارات تستحق التجربة</span><h1>عروض جديدة،<br><em>وتسوّق أسهل كل يوم</em></h1><p>اكتشف الأزياء والعطور والإكسسوارات ومنتجاتك المفضلة، بأسعار واضحة وطلب سريع.</p><div class="market-hero-actions"><a class="market-primary" href="#/shop">تسوّق الآن</a><a class="market-secondary" href="#/shop?offers=1">اكتشف الخصومات</a></div></div><div class="market-hero-side"><div class="market-hero-sticker">تسوّق<br><b>بذكاء</b></div><div class="market-hero-note"><b>MATJAR MRT</b><span>كل ما تحتاجه في مكان واحد</span></div></div></div></section>
+  ${sales.length ? `<section class="market-deals"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">لا تفوّت الفرصة</span><h2>عروض وخصومات اليوم</h2><p>تخفيضات فعلية على منتجات مختارة</p></div><a href="#/shop?offers=1">كل العروض ←</a></div><div class="market-deal-grid">${sales.map(dealCard).join('')}</div></div></section>` : ''}
+  ${best.length ? `<section class="market-section"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">الأكثر طلباً</span><h2>الأكثر مبيعاً</h2></div><a href="#/shop?sort=best">عرض الكل ←</a></div><div class="market-products rail">${best.map(card).join('')}</div></div></section>` : ''}
+  ${fresh.length ? `<section class="market-section market-soft"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">وصلت حديثاً</span><h2>جديد المتجر</h2></div><a href="#/shop">اكتشف الجديد ←</a></div><div class="market-products rail">${fresh.map(card).join('')}</div></div></section>` : ''}
+  ${featured.length ? `<section class="market-section"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">اختيارات المتجر</span><h2>منتجات مميزة</h2></div><a href="#/shop">عرض الكل ←</a></div><div class="market-products rail">${featured.map(card).join('')}</div></div></section>` : ''}
+  ${live.length ? `<section class="market-section market-soft"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">تصفّح التشكيلة</span><h2>جميع المنتجات</h2></div><a href="#/shop">عرض الكل ←</a></div><div class="market-products market-all-grid">${live.map(card).join('')}</div></div></section>` : `<div class="market-wrap">${empty('bag',t('none'))}</div>`}
+  <section class="market-benefits"><div class="market-wrap market-benefit-grid">${[['cash','الدفع عند الاستلام','ادفع بعد استلام طلبك'],['truck','توصيل واضح','تعرف على رسوم التوصيل قبل التأكيد'],['shield','طلب آمن','نؤكد طلبك هاتفياً'],['phone','طلب سريع','تسوّق دون إنشاء حساب']].map(([ic,h,p])=>`<div>${ico(ic)}<b>${h}</b><span>${p}</span></div>`).join('')}</div></section>
+  ${Array.isArray(reviews)&&reviews.length ? `<section class="market-section"><div class="market-wrap"><div class="market-heading"><div><span class="market-kicker">تجارب العملاء</span><h2>آراء العملاء</h2></div></div><div class="steps rv">${reviews.map(r=>`<div class="st plain"><b>${esc(r.name)}</b><span>${esc(r.text)}</span></div>`).join('')}</div></div></section>` : ''}`;
 };
 views.shop = (q) => {
   const cat = q.get('cat') || '', offers = q.get('offers'), brand = q.get('brand') || '', c = S.cats.find(x => x.slug === cat), bl = brandsList();
