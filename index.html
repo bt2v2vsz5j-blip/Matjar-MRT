@@ -52,9 +52,66 @@
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true"></div>
 <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+  window.__matjarShowFatal = (message) => {
+    const app = document.getElementById('app');
+    if (!app) return;
+    const box = document.createElement('section');
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'max-width:680px;margin:28px auto;padding:24px 18px;text-align:center;direction:rtl;color:#24272d;background:#fff;border:1px solid #e8eaee;border-radius:12px';
+    const title = document.createElement('h2');
+    title.textContent = 'تعذّر تشغيل المتجر';
+    const body = document.createElement('p');
+    body.textContent = 'حدث خلل أثناء تشغيل ملفات المتجر. أعد تحميل الصفحة، وإذا استمر الخطأ أرسل هذه التفاصيل للدعم:';
+    const detail = document.createElement('code');
+    detail.style.cssText = 'display:block;direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px;background:#f5f6f8;border-radius:8px';
+    detail.textContent = String(message || 'Unknown startup error');
+    box.append(title, body, detail);
+    app.replaceChildren(box);
+    console.error('[Matjar startup]', message);
+  };
+  window.addEventListener('error', (event) => {
+    if (event instanceof ErrorEvent) window.__matjarShowFatal(event.message || 'JavaScript startup error');
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    window.__matjarShowFatal(reason && (reason.message || String(reason)) || 'Unhandled promise rejection');
+  });
+})();
+</script>
 <script src="js/config.js"></script>
 <script src="js/motion.js"></script>
-<script src="js/app.js"></script>
+<script>
+(() => {
+  const sources = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
+    'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'
+  ];
+  const load = (index) => {
+    const vendor = document.createElement('script');
+    vendor.src = sources[index];
+    vendor.onload = () => {
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        vendor.remove();
+        if (index + 1 < sources.length) load(index + 1);
+        else window.__matjarShowFatal('Supabase client loaded without createClient');
+        return;
+      }
+      const app = document.createElement('script');
+      app.src = 'js/app.js';
+      app.onerror = () => window.__matjarShowFatal('Failed to load js/app.js');
+      document.body.appendChild(app);
+    };
+    vendor.onerror = () => {
+      vendor.remove();
+      if (index + 1 < sources.length) load(index + 1);
+      else window.__matjarShowFatal('Could not load Supabase client from either CDN');
+    };
+    document.head.appendChild(vendor);
+  };
+  load(0);
+})();
+</script>
 </body>
 </html>
